@@ -1,0 +1,57 @@
+/* Screen-specific layout for the morning intake. Shared tokens live in ../shared/wireframe.css. */
+
+/* Arrival and feedback */
+.dayhead { font-size: 28px; font-weight: 700; }
+.overnight { color: var(--ink2); margin: 4px 0 20px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); display: inline-block; }
+.retrieval .prompt { font-size: 20px; margin: 6px 0 10px; }
+.spoken { min-height: 80px; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: #fafafa; font-size: 15px; }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--ink); margin-left: 2px; vertical-align: -2px; animation: blink 0.8s infinite; }
+.compare2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Intake */
+.intake-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.mic { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; background: #f7f7f7; margin-top: 8px; }
+.mic .said { font-size: 13px; margin-bottom: 8px; }
+.transcript { margin: 10px 0; font-size: 16px; min-height: 24px; }
+.transcript .last { background: #e4e4e4; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink2); margin-right: 4px; }
+.dot.live { animation: pulse 1s infinite; }
+.dot.off { background: var(--line); }
+#phrase { flex: 1; min-width: 220px; }
+
+.graph { margin: 16px 0 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: #fbfbfb; }
+.graph.empty { color: var(--ink3); text-align: center; padding: 40px; border-style: dashed; }
+.lane { display: grid; grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1.2fr) 26px minmax(0, 1.3fr); align-items: center; margin: 8px 0; min-height: 52px; }
+.lane.head { min-height: 0; margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink3); }
+.conn { position: relative; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: var(--ink3); }
+.conn.solid::before, .conn.dashed::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 1.5px solid var(--ink2); }
+.conn.dashed::before { border-top-style: dashed; border-color: var(--ink3); }
+.conn span { position: relative; background: #fbfbfb; padding: 0 4px; transform: translateY(-10px); }
+.conn .tiny { position: relative; transform: translateY(8px); }
+
+.outline { list-style: none; }
+.outline > li { margin: 8px 0 14px; }
+.outline .sub { margin: 4px 0 0 24px; font-size: 13px; color: var(--ink2); }
+.outline .sub.y { padding: 4px 8px; border-left: 2px solid var(--ink3); }
+
+.tray { border: 1px dashed var(--ink3); border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; background: #fafafa; }
+.tray .node { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-right: 10px; }
+.tray .node b { display: inline; }
+.tray .node small { display: inline; }
+
+.capacity { margin: 10px 0; }
+.bar { position: relative; height: 14px; border: 1px solid var(--ink2); border-radius: 3px; margin: 6px 0; background: #fff; overflow: hidden; }
+.bar .fill { height: 100%; background: var(--ink3); transition: width 0.5s ease; }
+.bar .fill.over { background: repeating-linear-gradient(45deg, var(--ink2), var(--ink2) 5px, var(--ink3) 5px, var(--ink3) 10px); }
+.bar .buffer { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px dashed var(--ink); }
+
+.question { border: 2px solid var(--ink); }
+.question .row { margin: 10px 0 6px; }
+.planprev { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.blocks { margin: 10px 0; }
+.block { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--fill); }
+.block .when { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink2); padding-top: 2px; }
+.concessions { margin: 8px 0 12px; }
+
+/* After intake */
+.statusline { margin: 18px 0 6px; font: 12px ui-monospace, Menlo, monospace; padding: 6px 10px; background: var(--ink); color: #eee; border-radius: 4px; }
