@@ -18,7 +18,7 @@ prototypes/
     wireframe.css   grayscale tokens and components shared by every prototype
     proto.js        URL params, toast, mock event log
   morning-intake/
-    index.html      single view with prototype controls
+    index.html      single view with collapsible prototype controls
     compare.html    two variants side by side
     data.js         mock day, yesterday's work, dictation script
     intake.js       screens and simulated behaviour
@@ -28,7 +28,7 @@ prototypes/
 
 Open `morning-intake/index.html` (macOS: `open prototypes/morning-intake/index.html`).
 
-The toolbar at the top is prototype chrome, not product UI:
+Open **Prototype tools** in the header to switch screens, adjust a variant, or inspect the mock event log.
 
 | Control | What it changes |
 | --- | --- |
@@ -41,4 +41,4 @@ The toolbar at the top is prototype chrome, not product UI:
 
 The same options work as URL parameters, e.g. `index.html?screen=intake&timing=live&layout=outline&scenario=overloaded`. Add `embed=1` to hide the toolbar.
 
-On the intentions screen, press **Simulate speaking** to play the scripted dictation, or type your own phrases and press Enter. Typed phrases go through a naive keyword parser, so expect rough edges.
+On the intentions screen, press **Simulate voice** to play the scripted dictation, or type your own phrases and press Enter or **Add**. **Review my day** opens the plan. Expand **Intentions and suggestions** to adjust carryover, edit an intention, or inspect the capacity estimate. Typed phrases go through a naive keyword parser, so expect rough edges.

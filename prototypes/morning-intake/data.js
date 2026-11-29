@@ -10,7 +10,7 @@ window.MOCK = {
   overnight: { finished: 3, urgent: 0 },
 
   yesterday: {
-    explainPrompt: 'why the eval set needs a time-based split',
+    explainQuestion: 'Why does the eval set need a time-based split?',
     spokenAnswer:
       "Because if you split randomly, rows from the future end up in training, so the model gets graded on things it has effectively already seen. A time-based split keeps everything in the eval set after the training cutoff. I think there was also something about duplicates across users, but I don't remember the details.",
     concluded:
@@ -59,9 +59,9 @@ window.MOCK = {
       'Compare the Live timing variant to feel how early suggestions shape what you say.',
     ],
     day: [
-      'NOW / NEXT / LATER, not a timetable. Only the next block has a duration.',
+      'NOW / NEXT / LATER, not a timetable. Durations are shown for dispatch and the next deep block.',
       'Accepting the plan accepts the concessions listed with it.',
-      'Deep work comes first. Dispatch only clears decisions that unblock agents.',
+      'A brief dispatch clears decisions that unblock agents before the deep block.',
     ],
     dispatch: ['Dispatch is short and only holds what unblocks other threads.', 'Everything else waits for the batch block.'],
     started: ["The status line answers the glance that hooks can't detect."],

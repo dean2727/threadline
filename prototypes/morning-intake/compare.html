@@ -2,30 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Threadline · compare morning intake variants</title>
     <link rel="stylesheet" href="../shared/wireframe.css" />
+    <link rel="stylesheet" href="intake.css" />
     <style>
-      .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
-      .pane { background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-      .pane h3 { margin: 0; padding: 8px 12px; font-size: 13px; border-bottom: 1px solid var(--line); background: #f6f6f6; }
-      .pane p { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--ink2); border-bottom: 1px solid var(--fill); }
-      .pane iframe { width: 100%; height: calc(100vh - 140px); border: 0; display: block; }
+      .compare-mast { align-items: center; flex-wrap: wrap; }
+      .compare-mast a { margin-left: auto; }
+      .panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border-block: 1px solid var(--line); }
+      .pane { min-width: 0; background: var(--paper); }
+      .pane header { padding: 18px 22px; border-bottom: 1px solid var(--line); }
+      .pane h2 { margin: 0; font-size: 24px; }
+      .pane p { font-size: 12px; margin: 4px 0 0; color: var(--ink2); }
+      .pane iframe { display: block; border: 0; width: 100%; height: max(520px, calc(100vh - 225px)); }
+      @media (max-width: 760px) { .panes { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
-    <header class="chrome">
-      <strong>Compare · morning intake</strong>
+    <header class="compare-mast">
+      <span class="brand"><i class="thread-mark" aria-hidden="true"></i>Threadline</span>
+      <span class="edition">Compare morning intake</span><a class="btn" href="index.html">Single view</a>
+    </header>
+    <div class="chrome">
       <span class="seg" id="dims"><span class="seg-label">Dimension</span></span>
       <span class="seg" id="scs"><span class="seg-label">Scenario</span></span>
       <span class="spacer"></span>
-      <button class="primary" id="play">▶ Play both</button>
-      <button id="done">Both: "I'm done"</button>
+      <button class="primary" id="play">Play both examples</button>
+      <button id="done">Review both plans</button>
       <button id="reload">Reset both</button>
-      <a class="btn" href="index.html">← Single view</a>
-    </header>
+    </div>
     <div class="panes">
-      <div class="pane"><h3 id="ta"></h3><p id="da"></p><iframe id="a" title="Variant A"></iframe></div>
-      <div class="pane"><h3 id="tb"></h3><p id="db"></p><iframe id="b" title="Variant B"></iframe></div>
+      <div class="pane"><header><h2 id="ta"></h2><p id="da"></p></header><iframe id="a" title="Variant A"></iframe></div>
+      <div class="pane"><header><h2 id="tb"></h2><p id="db"></p></header><iframe id="b" title="Variant B"></iframe></div>
     </div>
     <script>
       // Each pane is the same prototype with different URL params, so revisions to index.html show up here automatically.
