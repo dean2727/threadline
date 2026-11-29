@@ -1,71 +1,37 @@
-import { act } from './api/client'
-import { useToday } from './api/client'
-import { Checkpoint, Day, Evening } from './features/Day'
+import { act, useToday } from './api/client'
+import { Day } from './features/Day'
+import { Reflection } from './features/Reflection'
 import { Intake } from './features/Intake'
 import { Feedback, Morning } from './features/Morning'
 
 export default function App() {
   const { today, error, set } = useToday()
-  if (error) return <Shell><p className="text-sm text-neutral-600">{error}</p></Shell>
-  if (!today) return <Shell><p className="text-sm text-neutral-400">Loading…</p></Shell>
-
-  const condition = today.condition === 'comparison' ? 'comparison day' : today.condition === 'development' ? 'development day' : null
+  if (!today) return <main className="journal"><p role="status">{error ?? 'Opening your day…'}</p></main>
   let body
   switch (today.phase) {
-    case 'morning':
-      body = <Morning today={today} set={set} />
-      break
+    case 'morning': body = <Morning today={today} set={set} />; break
     case 'comparison':
-      body = (
-        <div className="space-y-4">
-          <Feedback today={today} />
-          <h1 className="text-2xl font-semibold">A day without Threadline</h1>
-          <p className="text-sm text-neutral-600">
-            Today was drawn as the week’s comparison day: no planning, no friction, no growth mode. Work as you
-            would have before. The evening reflection still runs, because comparing days is the only way to tell
-            whether Threadline helps.
-          </p>
-          <button className="btn-quiet" onClick={() => act('evening.started').then(set)}>End the day: reflect</button>
-        </div>
-      )
-      break
-    case 'intake':
-      body = <Intake today={today} set={set} />
-      break
+      body = <section className="journal"><div className="chapter"><span aria-hidden="true">☀</span>Comparison day</div>
+        <h1>A day at your own pace.</h1><p className="context-line">Today you work without Threadline planning or prompts. Your evening reflection is here whenever you’re ready.</p>
+        <button className="btn" onClick={() => act('evening.started').then(set)}>Evening reflection</button>
+        <Feedback today={today} /></section>; break
+    case 'intake': body = <Intake key={today.workday} today={today} set={set} />; break
     case 'checkpoint':
-      body = <Checkpoint today={today} set={set} />
-      break
-    case 'evening':
-      body = <Evening today={today} set={set} />
-      break
-    case 'closed':
-      body = <p className="text-lg">Day closed. See you tomorrow morning.</p>
-      break
-    default:
-      body = <Day today={today} set={set} />
+    case 'evening': body = <Reflection key={today.phase + today.workday + (today.checkpoint?.block_id ?? '')} today={today} set={set} />; break
+    case 'closed': body = <section className="journal"><div className="chapter"><span aria-hidden="true">☾</span>Day closed</div>
+      <h1>See you tomorrow.</h1><p className="context-line">Your unfinished work carries forward.</p></section>; break
+    default: body = <Day today={today} set={set} />
   }
-
   return (
-    <Shell>
-      <header className="mb-8 flex items-baseline justify-between border-b border-neutral-200 pb-3">
-        <div className="flex items-baseline gap-3">
-          <span className="font-semibold">Threadline</span>
-          <span className="text-sm text-neutral-500">{new Date(today.workday + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
-          {condition && <span className="tag">{condition}</span>}
-        </div>
-        <span className="text-xs text-neutral-500">{today.status_line}</span>
-      </header>
-      {!today.llm_configured && today.phase !== 'closed' && (
-        <p className="mb-6 text-xs text-neutral-500">
-          No Claude credentials: intentions are parsed by simple rules and explain-backs wait to be graded.
-          Run <code>threadline llm set-key</code>.
-        </p>
-      )}
-      {body}
-    </Shell>
+    <div className="shell">
+      <header className="masthead"><span className="wordmark"><i className="thread-mark" aria-hidden="true" />Threadline</span>
+        <time dateTime={today.workday}>{new Date(today.workday + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</time></header>
+      <main>{error && <p role="alert" className="error-note">{error}</p>}{body}</main>
+      <footer className="session-footer"><details><summary>Session details{!today.llm_configured && ' · Basic mode'}</summary>
+        <p>{today.status_line}</p>
+        {today.condition && <p>{today.condition[0].toUpperCase() + today.condition.slice(1)} day</p>}
+        {!today.llm_configured && <p>Basic mode uses keyword matches. Connect Claude with <code>uv run threadline llm set-key</code> for growth suggestions and recall feedback.</p>}
+      </details></footer>
+    </div>
   )
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
 }

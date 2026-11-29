@@ -42,7 +42,7 @@ export function Graph({ today, set, onAdd }: Props & { onAdd: () => void }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-baseline justify-between">
+      <div className="graph-heading">
         <div>
           <div className="label">Morning intentions</div>
           <h1 className="text-2xl font-semibold">Your attention graph</h1>
@@ -52,13 +52,12 @@ export function Graph({ today, set, onAdd }: Props & { onAdd: () => void }) {
 
       {today.analysis.fallback.length > 0 && (
         <p className="text-xs text-neutral-500">
-          Parsed without Claude (no credentials), so links are keyword matches and there are no growth suggestions.
-          Run <code>threadline llm set-key</code> for the real thing.
+          Basic analysis was used for part of this plan. Review the links before accepting.
         </p>
       )}
 
-      <div ref={box} className="relative grid grid-cols-[1fr_1.4fr_1fr] gap-6">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+      <div ref={box} className="graph-columns">
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
           {lines.map((l) => (
             <path key={l.key} d={`M${l.x1},${l.y1} C${(l.x1 + l.x2) / 2},${l.y1} ${(l.x1 + l.x2) / 2},${l.y2} ${l.x2},${l.y2}`}
               fill="none" stroke="#a3a3a3" strokeDasharray="4 3" className="reveal-2" />
@@ -135,7 +134,7 @@ export function Graph({ today, set, onAdd }: Props & { onAdd: () => void }) {
           )}
           {f.concessions.length > 0 && (
             <ul className="list-disc pl-5 text-neutral-700">
-              {f.concessions.map((c, k) => <li key={k}>{c.text} <span className="text-neutral-400">(rung {c.rung})</span></li>)}
+              {f.concessions.map((c, k) => <li key={k}>{c.text} </li>)}
             </ul>
           )}
         </div>
@@ -176,9 +175,9 @@ function Intention({ i, n, today, set }: { i: Today['intentions'][number]; n: nu
     <div data-node={i.id} style={{ animationDelay: `${n * 120}ms` }}
       className={`card reveal-1 text-sm ${i.origin === 'you' ? 'yours' : 'proposed'} ${i.deferred ? 'opacity-50' : ''}`}>
       {editing ? (
-        <div className="flex gap-2">
-          <input type="text" className="flex-1" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input type="number" className="w-20" value={est} onChange={(e) => setEst(Number(e.target.value))} />
+        <div className="flex flex-wrap gap-2">
+          <input type="text" className="min-w-0 flex-1" aria-label="Intention title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input type="number" className="w-20" aria-label="Estimated minutes" value={est} onChange={(e) => setEst(Number(e.target.value))} />
           <button className="btn-quiet" onClick={save}>Save</button>
         </div>
       ) : (
