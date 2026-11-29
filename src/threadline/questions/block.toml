@@ -1,0 +1,28 @@
+# Block checkpoint. Deep and development blocks; batch blocks get only the resume question.
+# Changing a question's wording means a new ID (bump the version suffix).
+
+[[question]]
+id = "block.continuity.v1"
+text = "How well did you maintain intellectual continuity during this block?"
+scale = ["Completely fragmented", "Frequently distracted", "Some unnecessary context switching", "Mostly sustained concentration", "Deep, uninterrupted intellectual engagement"]
+
+[[question]]
+id = "block.energy.v1"
+text = "How does your mind feel after this block?"
+scale = ["Depleted (I struggle to think clearly)", "Fatigued (thinking requires noticeable effort)", "Neutral (neither energized nor exhausted)", "Engaged (I still have intellectual energy)", "Invigorated (I feel eager to think and learn more)"]
+
+[[question]]
+id = "block.predict.v1"
+text = "Three days from now, without notes, how well will you be able to explain this work?"
+scale = ["I'd need AI to explain it again", "I'd recognize the concepts when presented", "I could explain the main ideas independently", "I could defend the decisions and their trade-offs", "I could apply these principles to a different problem"]
+
+[[question]]
+id = "block.exercise.v1"
+text = "An exercise from this block's work"
+kind = "exercise"
+
+[[question]]
+id = "block.resume.v1"
+text = "Where should you resume, and what's still unclear?"
+kind = "text"
+only_if = "unfinished"

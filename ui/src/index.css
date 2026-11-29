@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/* Grayscale, as in the prototypes. Solid borders are your words or committed
+   state; dashed borders are Threadline's proposals until you accept them. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body { @apply bg-neutral-50 text-neutral-900 antialiased; }
+.card { @apply rounded-lg border border-neutral-300 bg-white p-4; }
+.yours { @apply border-solid border-neutral-700; }
+.proposed { @apply border-dashed border-neutral-400; }
+.btn { @apply rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-sm text-white hover:bg-neutral-700 disabled:opacity-40; }
+.btn-quiet { @apply rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100 disabled:opacity-40; }
+.label { @apply text-xs font-medium uppercase tracking-wide text-neutral-500; }
+.tag { @apply rounded border border-neutral-300 px-1.5 py-0.5 text-xs text-neutral-600; }
+textarea, input[type="text"], input[type="time"], input[type="number"] { @apply rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm; }
+
+/* Graph reveal: intentions first, then links, then suggestions. Nothing already
+   on screen moves. Reduced motion shows the finished graph at once. */
+@keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.reveal-1 { animation: appear 300ms ease-out both; }
+.reveal-2 { animation: appear 300ms ease-out 500ms both; }
+.reveal-3 { animation: appear 300ms ease-out 900ms both; }
+@media (prefers-reduced-motion: reduce) { .reveal-1, .reveal-2, .reveal-3 { animation: none; } }

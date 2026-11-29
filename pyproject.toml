@@ -1,0 +1,132 @@
+[project]
+name = "threadline"
+version = "0.0.1"
+description = "Cognitive orchestration for AI-augmented work: a local daemon that records, plans and protects attention."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "anthropic>=2.14.0",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "rich>=15.0.0",
+    "sqlalchemy>=2.1.9",
+    "typer>=0.29.3",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+threadline = "threadline.cli.main:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/threadline"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170.24",
+    "import-linter>=2.17",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "TID", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "SIM105", "SIM108", "E501", "RUF009"]  # long strings; FrozenMap defaults are immutable
+
+# The pure core may not read the clock, draw randomness or open sockets.
+# These are allowed only at the edges, listed in per-file-ignores below.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "Pure code reads 'now' from the log (state.now or the trigger), not the clock."
+"datetime.datetime.utcnow".msg = "Pure code reads 'now' from the log."
+"datetime.date.today".msg = "Pure code reads 'now' from the log."
+"time.time".msg = "Pure code reads 'now' from the log."
+"random".msg = "Draws must use a seed derived from logged data."
+"uuid.uuid4".msg = "IDs in the core are derived (threadline.contracts.identity.derived_id)."
+"uuid.uuid7".msg = "IDs in the core are derived (threadline.contracts.identity.derived_id)."
+"sqlite3".msg = "Only threadline.log touches the database."
+"socket".msg = "Only the edges do I/O."
+
+[tool.ruff.lint.per-file-ignores]
+"src/threadline/{runtime,adapters,surfaces,log,llm,cli,replay,hookshim}/**" = ["TID251"]
+"tests/**" = ["TID251"]
+
+[tool.importlinter]
+root_package = "threadline"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The pure core does no I/O"
+type = "forbidden"
+source_modules = [
+    "threadline.contracts",
+    "threadline.domain",
+    "threadline.projections",
+    "threadline.analyzers",
+    "threadline.deciders",
+    "threadline.metrics",
+]
+forbidden_modules = [
+    "threadline.log",
+    "threadline.runtime",
+    "threadline.adapters",
+    "threadline.surfaces",
+    "threadline.cli",
+    "threadline.replay",
+    "sqlalchemy",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "typer",
+]
+
+[[tool.importlinter.contracts]]
+name = "Rules decide: deciders never reach analyzers"
+type = "forbidden"
+source_modules = ["threadline.deciders"]
+forbidden_modules = ["threadline.analyzers"]
+
+[[tool.importlinter.contracts]]
+name = "Surfaces never write the log directly"
+type = "forbidden"
+source_modules = ["threadline.surfaces"]
+forbidden_modules = ["threadline.log"]
+
+[[tool.importlinter.contracts]]
+name = "The hook shim stands alone: standard library only"
+type = "forbidden"
+source_modules = ["threadline.hookshim"]
+forbidden_modules = [
+    "threadline.contracts",
+    "threadline.domain",
+    "threadline.log",
+    "threadline.projections",
+    "threadline.deciders",
+    "threadline.runtime",
+    "threadline.adapters",
+    "threadline.surfaces",
+    "threadline.config",
+    "pydantic",
+    "sqlalchemy",
+    "fastapi",
+    "httpx",
+]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.14"
+typeCheckingMode = "basic"

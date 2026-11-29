@@ -1,0 +1,38 @@
+# Daily, every workday including days without Threadline.
+
+[[question]]
+id = "daily.enjoyment.v1"
+text = "How much did you enjoy your work today?"
+scale = ["Strongly disliked it", "Found it somewhat unenjoyable", "Felt neutral", "Genuinely enjoyed it", "Found it deeply engaging and fulfilling"]
+
+[[question]]
+id = "daily.fatigue.v1"
+text = "How mentally fatigued do you feel after today's work?"
+scale = ["Depleted", "Fatigued", "Neutral", "Engaged", "Invigorated"]
+
+[[question]]
+id = "daily.meaning.v1"
+text = "How meaningful did your work feel today?"
+scale = ["I felt disconnected from my work", "I mostly felt like I was completing tasks", "Some of my work felt meaningful", "Most of my work felt purposeful", "I felt I was genuinely growing through meaningful work"]
+
+[[question]]
+id = "daily.confidence.v1"
+text = "How confident were you in directing your attention today?"
+scale = ["I constantly questioned what I should be working on", "I frequently felt pulled toward other responsibilities", "I occasionally questioned my priorities", "I was mostly confident in where my attention went", "I could fully engage without worrying about neglected workstreams"]
+
+[[question]]
+id = "daily.ownership.v1"
+text = "How much intellectual ownership did you retain today?"
+scale = ["AI made most significant decisions for me", "I understood AI's decisions after they were made", "I participated meaningfully in decision-making", "I independently formulated and evaluated significant decisions", "I made the significant decisions myself and used AI to challenge them"]
+
+[[question]]
+id = "daily.explain_tomorrow.v1"
+text = "What did you learn today that you could explain tomorrow without notes?"
+kind = "text"
+
+[[question]]
+id = "daily.overhead.v1"
+text = "What contributed most to unnecessary cognitive overhead today?"
+kind = "multi"
+only_if = "fatigue_or_confidence_low"
+scale = ["Frequent context switching", "Too many concurrent agents", "Fear of neglecting other responsibilities", "Excessive information consumption", "Reviewing large AI responses", "Reconstructing lost context", "Unclear priorities", "Unexpected work", "Excessive decision-making", "Lack of technical understanding", "Time pressure", "Threadline itself", "Other"]

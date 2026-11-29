@@ -1,0 +1,2071 @@
+{
+  "agent.prompt_submitted@v1": {
+    "$defs": {
+      "Workspace": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "cwd": {
+            "title": "Cwd",
+            "type": "string"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "branch",
+          "cwd"
+        ],
+        "title": "Workspace",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "config_dir": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Config Dir"
+      },
+      "harness": {
+        "enum": [
+          "claude_code",
+          "codex"
+        ],
+        "title": "Harness",
+        "type": "string"
+      },
+      "marker": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Marker"
+      },
+      "permission_mode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Permission Mode"
+      },
+      "prompt_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt Id"
+      },
+      "prompt_source": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Prompt Source"
+      },
+      "text_chars": {
+        "title": "Text Chars",
+        "type": "integer"
+      },
+      "text_hash": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Text Hash"
+      },
+      "workspace": {
+        "$ref": "#/$defs/Workspace"
+      }
+    },
+    "required": [
+      "harness",
+      "prompt_id",
+      "workspace",
+      "text_hash",
+      "text_chars"
+    ],
+    "title": "PromptSubmitted",
+    "type": "object"
+  },
+  "agent.session_ended@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "harness": {
+        "enum": [
+          "claude_code",
+          "codex"
+        ],
+        "title": "Harness",
+        "type": "string"
+      },
+      "reason": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Reason"
+      }
+    },
+    "required": [
+      "harness"
+    ],
+    "title": "SessionEnded",
+    "type": "object"
+  },
+  "agent.session_started@v1": {
+    "$defs": {
+      "Workspace": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "cwd": {
+            "title": "Cwd",
+            "type": "string"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "branch",
+          "cwd"
+        ],
+        "title": "Workspace",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "config_dir": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Config Dir"
+      },
+      "harness": {
+        "enum": [
+          "claude_code",
+          "codex"
+        ],
+        "title": "Harness",
+        "type": "string"
+      },
+      "model": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Model"
+      },
+      "start_source": {
+        "title": "Start Source",
+        "type": "string"
+      },
+      "transcript_path": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Transcript Path"
+      },
+      "workspace": {
+        "$ref": "#/$defs/Workspace"
+      }
+    },
+    "required": [
+      "harness",
+      "start_source",
+      "workspace"
+    ],
+    "title": "SessionStarted",
+    "type": "object"
+  },
+  "agent.turn_ended@v1": {
+    "$defs": {
+      "Workspace": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "cwd": {
+            "title": "Cwd",
+            "type": "string"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          }
+        },
+        "required": [
+          "root",
+          "branch",
+          "cwd"
+        ],
+        "title": "Workspace",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "background_tasks": {
+        "default": 0,
+        "title": "Background Tasks",
+        "type": "integer"
+      },
+      "harness": {
+        "enum": [
+          "claude_code",
+          "codex"
+        ],
+        "title": "Harness",
+        "type": "string"
+      },
+      "message_chars": {
+        "default": 0,
+        "title": "Message Chars",
+        "type": "integer"
+      },
+      "message_hash": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Message Hash"
+      },
+      "prompt_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prompt Id"
+      },
+      "stop_index": {
+        "title": "Stop Index",
+        "type": "integer"
+      },
+      "workspace": {
+        "$ref": "#/$defs/Workspace"
+      }
+    },
+    "required": [
+      "harness",
+      "prompt_id",
+      "stop_index",
+      "workspace"
+    ],
+    "title": "TurnEnded",
+    "type": "object"
+  },
+  "analysis.failed@v1": {
+    "additionalProperties": false,
+    "description": "An analysis that will not produce a result. Its request is closed.",
+    "properties": {
+      "analyzer": {
+        "title": "Analyzer",
+        "type": "string"
+      },
+      "error": {
+        "title": "Error",
+        "type": "string"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "analyzer",
+      "error"
+    ],
+    "title": "AnalysisFailed",
+    "type": "object"
+  },
+  "analysis.requested@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "analyzer": {
+        "title": "Analyzer",
+        "type": "string"
+      },
+      "input_json": {
+        "title": "Input Json",
+        "type": "string"
+      },
+      "read_revisions": {
+        "default": [],
+        "items": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        "title": "Read Revisions",
+        "type": "array"
+      },
+      "subject": {
+        "title": "Subject",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "analyzer",
+      "subject",
+      "workday",
+      "input_json"
+    ],
+    "title": "AnalysisRequested",
+    "type": "object"
+  },
+  "block.started@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "block_id": {
+        "title": "Block Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "block_id"
+    ],
+    "title": "BlockStarted",
+    "type": "object"
+  },
+  "candidate.edited@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "candidate_id": {
+        "title": "Candidate Id",
+        "type": "string"
+      },
+      "est_min": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Est Min"
+      },
+      "title": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Title"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "candidate_id"
+    ],
+    "title": "CandidateEdited",
+    "type": "object"
+  },
+  "candidate.kind_changed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "candidate_id": {
+        "title": "Candidate Id",
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "intention",
+          "commitment",
+          "optional",
+          "development"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "candidate_id",
+      "kind"
+    ],
+    "title": "CandidateKindChanged",
+    "type": "object"
+  },
+  "candidate.removed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "candidate_id": {
+        "title": "Candidate Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "candidate_id"
+    ],
+    "title": "CandidateRemoved",
+    "type": "object"
+  },
+  "capture.added@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "text": {
+        "title": "Text",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "text"
+    ],
+    "title": "CaptureAdded",
+    "type": "object"
+  },
+  "carryover.applied@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "archived": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Archived",
+        "type": "array"
+      },
+      "carried": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Carried",
+        "type": "array"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "carried",
+      "archived"
+    ],
+    "title": "CarryoverApplied",
+    "type": "object"
+  },
+  "carryover.decided@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "decision": {
+        "enum": [
+          "carry",
+          "drop"
+        ],
+        "title": "Decision",
+        "type": "string"
+      },
+      "objective_id": {
+        "title": "Objective Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "objective_id",
+      "decision"
+    ],
+    "title": "CarryoverDecided",
+    "type": "object"
+  },
+  "checkpoint.completed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "block_id": {
+        "title": "Block Id",
+        "type": "string"
+      },
+      "outcome": {
+        "enum": [
+          "finished",
+          "unfinished"
+        ],
+        "title": "Outcome",
+        "type": "string"
+      },
+      "resume_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Resume Note"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "block_id",
+      "outcome"
+    ],
+    "title": "CheckpointCompleted",
+    "type": "object"
+  },
+  "checkpoint.due@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "block_id": {
+        "title": "Block Id",
+        "type": "string"
+      },
+      "reason": {
+        "const": "timebox",
+        "title": "Reason",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "block_id",
+      "reason"
+    ],
+    "title": "CheckpointDue",
+    "type": "object"
+  },
+  "checkpoint.opened@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "block_id": {
+        "title": "Block Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "block_id"
+    ],
+    "title": "CheckpointOpened",
+    "type": "object"
+  },
+  "clock.tick@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "minute": {
+        "format": "date-time",
+        "title": "Minute",
+        "type": "string"
+      }
+    },
+    "required": [
+      "minute"
+    ],
+    "title": "ClockTicked",
+    "type": "object"
+  },
+  "criteria.registered@v1": {
+    "additionalProperties": false,
+    "description": "Starts the experiment: days before this are development days.",
+    "properties": {
+      "path": {
+        "title": "Path",
+        "type": "string"
+      },
+      "sha256": {
+        "title": "Sha256",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "sha256"
+    ],
+    "title": "CriteriaRegistered",
+    "type": "object"
+  },
+  "daemon.started@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "pid": {
+        "title": "Pid",
+        "type": "integer"
+      },
+      "replayed_events": {
+        "title": "Replayed Events",
+        "type": "integer"
+      },
+      "spooled_files": {
+        "title": "Spooled Files",
+        "type": "integer"
+      },
+      "version": {
+        "title": "Version",
+        "type": "string"
+      }
+    },
+    "required": [
+      "version",
+      "pid",
+      "replayed_events",
+      "spooled_files"
+    ],
+    "title": "DaemonStarted",
+    "type": "object"
+  },
+  "day.closed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday"
+    ],
+    "title": "DayClosed",
+    "type": "object"
+  },
+  "day.condition_assigned@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "condition": {
+        "enum": [
+          "threadline",
+          "comparison",
+          "development"
+        ],
+        "title": "Condition",
+        "type": "string"
+      },
+      "criteria_sha256": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Criteria Sha256"
+      },
+      "draw": {
+        "title": "Draw",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "condition",
+      "criteria_sha256",
+      "draw"
+    ],
+    "title": "DayConditionAssigned",
+    "type": "object"
+  },
+  "decider.failed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "decider": {
+        "title": "Decider",
+        "type": "string"
+      },
+      "error": {
+        "title": "Error",
+        "type": "string"
+      },
+      "trigger_id": {
+        "format": "uuid",
+        "title": "Trigger Id",
+        "type": "string"
+      },
+      "version": {
+        "title": "Version",
+        "type": "string"
+      }
+    },
+    "required": [
+      "decider",
+      "version",
+      "trigger_id",
+      "error"
+    ],
+    "title": "DeciderFailed",
+    "type": "object"
+  },
+  "evening.started@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday"
+    ],
+    "title": "EveningStarted",
+    "type": "object"
+  },
+  "exercise.generated@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "block_id": {
+        "title": "Block Id",
+        "type": "string"
+      },
+      "question": {
+        "title": "Question",
+        "type": "string"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "block_id",
+      "question"
+    ],
+    "title": "ExerciseGenerated",
+    "type": "object"
+  },
+  "explain_back.graded@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "answer_id": {
+        "title": "Answer Id",
+        "type": "string"
+      },
+      "missing": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Missing",
+        "type": "array"
+      },
+      "reference": {
+        "title": "Reference",
+        "type": "string"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "score": {
+        "title": "Score",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "request_id",
+      "answer_id",
+      "reference",
+      "missing",
+      "score"
+    ],
+    "title": "ExplainBackGraded",
+    "type": "object"
+  },
+  "forecast.computed@v1": {
+    "$defs": {
+      "Concession": {
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "rung": {
+            "title": "Rung",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rung",
+          "item",
+          "text"
+        ],
+        "title": "Concession",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "available_min": {
+        "title": "Available Min",
+        "type": "integer"
+      },
+      "concessions": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Concession"
+        },
+        "title": "Concessions",
+        "type": "array"
+      },
+      "deferred": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Deferred",
+        "type": "array"
+      },
+      "efficient": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Efficient",
+        "type": "array"
+      },
+      "need_min": {
+        "title": "Need Min",
+        "type": "integer"
+      },
+      "needs_choice": {
+        "title": "Needs Choice",
+        "type": "boolean"
+      },
+      "over_min": {
+        "title": "Over Min",
+        "type": "integer"
+      },
+      "usable_min": {
+        "title": "Usable Min",
+        "type": "integer"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "available_min",
+      "usable_min",
+      "need_min",
+      "over_min",
+      "needs_choice"
+    ],
+    "title": "ForecastComputed",
+    "type": "object"
+  },
+  "graph.proposed@v1": {
+    "$defs": {
+      "ProposedCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "est_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Est Min"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intention",
+                  "commitment",
+                  "optional",
+                  "development"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ProposedLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "add",
+              "update",
+              "remove"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "op"
+        ],
+        "title": "ProposedCandidate",
+        "type": "object"
+      },
+      "ProposedLink": {
+        "additionalProperties": false,
+        "properties": {
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "why"
+        ],
+        "title": "ProposedLink",
+        "type": "object"
+      },
+      "ProposedSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Id"
+          },
+          "kind": {
+            "enum": [
+              "growth",
+              "carryover",
+              "dependency",
+              "concurrent"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "suggestion_id": {
+            "title": "Suggestion Id",
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggestion_id",
+          "kind",
+          "candidate_id",
+          "target_id",
+          "text",
+          "why",
+          "minutes"
+        ],
+        "title": "ProposedSuggestion",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "candidates": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/ProposedCandidate"
+        },
+        "title": "Candidates",
+        "type": "array"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "suggestions": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/ProposedSuggestion"
+        },
+        "title": "Suggestions",
+        "type": "array"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "request_id"
+    ],
+    "title": "GraphProposed",
+    "type": "object"
+  },
+  "import.completed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "events_known": {
+        "title": "Events Known",
+        "type": "integer"
+      },
+      "events_new": {
+        "title": "Events New",
+        "type": "integer"
+      },
+      "files": {
+        "title": "Files",
+        "type": "integer"
+      },
+      "importer": {
+        "title": "Importer",
+        "type": "string"
+      },
+      "skipped_lines": {
+        "title": "Skipped Lines",
+        "type": "integer"
+      },
+      "source_dir": {
+        "title": "Source Dir",
+        "type": "string"
+      }
+    },
+    "required": [
+      "importer",
+      "source_dir",
+      "files",
+      "events_new",
+      "events_known",
+      "skipped_lines"
+    ],
+    "title": "ImportCompleted",
+    "type": "object"
+  },
+  "intake.started@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday"
+    ],
+    "title": "IntakeStarted",
+    "type": "object"
+  },
+  "intake.submitted@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "submission_id": {
+        "title": "Submission Id",
+        "type": "string"
+      },
+      "transcript": {
+        "title": "Transcript",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "submission_id",
+      "transcript"
+    ],
+    "title": "IntakeSubmitted",
+    "type": "object"
+  },
+  "intake.windows_set@v1": {
+    "$defs": {
+      "Window": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Window",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "windows": {
+        "items": {
+          "$ref": "#/$defs/Window"
+        },
+        "title": "Windows",
+        "type": "array"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "windows"
+    ],
+    "title": "WindowsSet",
+    "type": "object"
+  },
+  "intent.parsed@v1": {
+    "$defs": {
+      "CandidateOp": {
+        "additionalProperties": false,
+        "properties": {
+          "est_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Minutes of the person's own attention, if stated or obvious",
+            "title": "Est Min"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intention",
+                  "commitment",
+                  "optional",
+                  "development"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/LinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "add",
+              "update",
+              "remove"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "ref": {
+            "description": "For add: a new local label like n1. For update or remove: an existing candidate ID",
+            "title": "Ref",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Short imperative title, in the person's own words",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "op",
+          "ref"
+        ],
+        "title": "CandidateOp",
+        "type": "object"
+      },
+      "LinkOut": {
+        "additionalProperties": false,
+        "properties": {
+          "target_id": {
+            "description": "ID of an unfinished item from earlier days",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "why": {
+            "description": "One short clause: why this intention continues that work",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "why"
+        ],
+        "title": "LinkOut",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "ops": {
+        "items": {
+          "$ref": "#/$defs/CandidateOp"
+        },
+        "title": "Ops",
+        "type": "array"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "ops"
+    ],
+    "title": "IntentParsed",
+    "type": "object"
+  },
+  "link.rejected@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "candidate_id": {
+        "title": "Candidate Id",
+        "type": "string"
+      },
+      "target_id": {
+        "title": "Target Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "candidate_id",
+      "target_id"
+    ],
+    "title": "LinkRejected",
+    "type": "object"
+  },
+  "mode.toggled@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "on": {
+        "title": "On",
+        "type": "boolean"
+      },
+      "thread_id": {
+        "title": "Thread Id",
+        "type": "string"
+      },
+      "via": {
+        "enum": [
+          "cli",
+          "ui"
+        ],
+        "title": "Via",
+        "type": "string"
+      }
+    },
+    "required": [
+      "thread_id",
+      "on",
+      "via"
+    ],
+    "title": "ModeToggled",
+    "type": "object"
+  },
+  "objective.abandoned@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "objective_id": {
+        "title": "Objective Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "objective_id"
+    ],
+    "title": "ObjectiveAbandoned",
+    "type": "object"
+  },
+  "objective.completed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "objective_id": {
+        "title": "Objective Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "objective_id"
+    ],
+    "title": "ObjectiveCompleted",
+    "type": "object"
+  },
+  "plan.accepted@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "candidate_ids": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Candidate Ids",
+        "type": "array"
+      },
+      "plan_id": {
+        "title": "Plan Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "plan_id",
+      "candidate_ids"
+    ],
+    "title": "PlanAccepted",
+    "type": "object"
+  },
+  "plan.drafted@v1": {
+    "$defs": {
+      "SuggestionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The candidate this attaches to, if any",
+            "title": "Candidate Id"
+          },
+          "kind": {
+            "enum": [
+              "growth",
+              "carryover",
+              "dependency",
+              "concurrent"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "default": 0,
+            "description": "Extra minutes of the person's attention this adds",
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "For carryover: the unfinished item's ID",
+            "title": "Target Id"
+          },
+          "text": {
+            "description": "What is suggested, in under 12 words",
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "description": "Why, in under 15 words",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "why"
+        ],
+        "title": "SuggestionOut",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "suggestions": {
+        "items": {
+          "$ref": "#/$defs/SuggestionOut"
+        },
+        "title": "Suggestions",
+        "type": "array"
+      }
+    },
+    "required": [
+      "request_id",
+      "suggestions"
+    ],
+    "title": "PlanDrafted",
+    "type": "object"
+  },
+  "plan.proposed@v1": {
+    "$defs": {
+      "Block": {
+        "additionalProperties": false,
+        "properties": {
+          "block_id": {
+            "title": "Block Id",
+            "type": "string"
+          },
+          "growth": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Growth",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "deep",
+              "batch",
+              "development"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "objective_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Objective Ids",
+            "type": "array"
+          },
+          "threads": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "block_id",
+          "kind",
+          "title",
+          "minutes"
+        ],
+        "title": "Block",
+        "type": "object"
+      },
+      "Concession": {
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "rung": {
+            "title": "Rung",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rung",
+          "item",
+          "text"
+        ],
+        "title": "Concession",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "blocks": {
+        "items": {
+          "$ref": "#/$defs/Block"
+        },
+        "title": "Blocks",
+        "type": "array"
+      },
+      "concessions": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Concession"
+        },
+        "title": "Concessions",
+        "type": "array"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "blocks"
+    ],
+    "title": "PlanProposed",
+    "type": "object"
+  },
+  "prompt_policy.evaluated@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "action": {
+        "enum": [
+          "allow",
+          "inject",
+          "block"
+        ],
+        "title": "Action",
+        "type": "string"
+      },
+      "adopt_thread": {
+        "default": false,
+        "title": "Adopt Thread",
+        "type": "boolean"
+      },
+      "confirmed_switch": {
+        "default": false,
+        "title": "Confirmed Switch",
+        "type": "boolean"
+      },
+      "context": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Context"
+      },
+      "growth": {
+        "enum": [
+          "none",
+          "on",
+          "continue",
+          "reveal",
+          "off"
+        ],
+        "title": "Growth",
+        "type": "string"
+      },
+      "instruction": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Instruction"
+      },
+      "prompt_event_id": {
+        "title": "Prompt Event Id",
+        "type": "string"
+      },
+      "reason": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Reason"
+      },
+      "text_hash": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Text Hash"
+      },
+      "thread_id": {
+        "title": "Thread Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "prompt_event_id",
+      "thread_id",
+      "text_hash",
+      "action",
+      "growth"
+    ],
+    "title": "PromptPolicyEvaluated",
+    "type": "object"
+  },
+  "protection.chosen@v1": {
+    "additionalProperties": false,
+    "description": "When the day doesn't fit: the one intention to protect.",
+    "properties": {
+      "candidate_id": {
+        "title": "Candidate Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "candidate_id"
+    ],
+    "title": "ProtectionChosen",
+    "type": "object"
+  },
+  "reflection.answered@v1": {
+    "additionalProperties": false,
+    "description": "Stored as given. Any LLM reading of it is a separate interpretation.",
+    "properties": {
+      "cadence": {
+        "enum": [
+          "block",
+          "daily",
+          "morning",
+          "moment",
+          "weekly"
+        ],
+        "title": "Cadence",
+        "type": "string"
+      },
+      "choice": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Choice"
+      },
+      "question_id": {
+        "title": "Question Id",
+        "type": "string"
+      },
+      "scope": {
+        "title": "Scope",
+        "type": "string"
+      },
+      "text": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Text"
+      }
+    },
+    "required": [
+      "question_id",
+      "cadence",
+      "scope"
+    ],
+    "title": "ReflectionAnswered",
+    "type": "object"
+  },
+  "reflection.selected@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "cadence": {
+        "enum": [
+          "block",
+          "daily",
+          "morning"
+        ],
+        "title": "Cadence",
+        "type": "string"
+      },
+      "question_ids": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Question Ids",
+        "type": "array"
+      },
+      "scope": {
+        "title": "Scope",
+        "type": "string"
+      }
+    },
+    "required": [
+      "cadence",
+      "scope",
+      "question_ids"
+    ],
+    "title": "ReflectionSelected",
+    "type": "object"
+  },
+  "reflection.skipped@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "cadence": {
+        "enum": [
+          "block",
+          "daily",
+          "morning",
+          "moment",
+          "weekly"
+        ],
+        "title": "Cadence",
+        "type": "string"
+      },
+      "question_id": {
+        "title": "Question Id",
+        "type": "string"
+      },
+      "scope": {
+        "title": "Scope",
+        "type": "string"
+      }
+    },
+    "required": [
+      "question_id",
+      "cadence",
+      "scope"
+    ],
+    "title": "ReflectionSkipped",
+    "type": "object"
+  },
+  "result.set_aside@v1": {
+    "additionalProperties": false,
+    "description": "Kept as evidence, but not applied: it read a revision that has since changed.",
+    "properties": {
+      "reason": {
+        "title": "Reason",
+        "type": "string"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "reason"
+    ],
+    "title": "ResultSetAside",
+    "type": "object"
+  },
+  "suggestion.accepted@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "suggestion_id": {
+        "title": "Suggestion Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "suggestion_id"
+    ],
+    "title": "SuggestionAccepted",
+    "type": "object"
+  },
+  "suggestion.dismissed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "suggestion_id": {
+        "title": "Suggestion Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "suggestion_id"
+    ],
+    "title": "SuggestionDismissed",
+    "type": "object"
+  }
+}

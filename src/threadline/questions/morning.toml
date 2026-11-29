@@ -1,0 +1,11 @@
+# Next morning, at intake.
+
+[[question]]
+id = "morning.explain_back.v1"
+text = "Explain this without notes:"
+kind = "text"
+
+[[question]]
+id = "morning.change.v1"
+text = "Anything to change about how you approach today?"
+kind = "text"
