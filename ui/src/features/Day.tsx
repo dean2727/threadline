@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { act, type Block } from '../api/client'
-import { QuestionField, Section, type Props } from './shared'
+import { Section, type Props } from './shared'
 
 const name = (b: Block) => (b.kind === 'dispatch' || b.kind === 'batch' ? b.title : `${b.kind[0].toUpperCase()}${b.kind.slice(1)} · ${b.title}`)
 
@@ -13,7 +13,8 @@ export function Day({ today, set }: Props) {
   const start = (b: Block) => act('block.started', { block_id: b.block_id }).then(set)
 
   return (
-    <div className="space-y-8">
+    <div className="day-sheet space-y-8">
+      <h1>Your workday</h1>
       <Section title="Now">
         {active ? (
           <div className="card yours space-y-2">
@@ -24,12 +25,12 @@ export function Day({ today, set }: Props) {
             {active.lines.length > 0 && <div className="text-sm text-neutral-500">{active.lines.join(' · ')}</div>}
             {active.threads.length > 0 && <div className="text-xs text-neutral-500">Threads in this block: {active.threads.join(', ')}</div>}
             {(active.kind === 'deep' || active.kind === 'development') && (
-              <div className="text-xs text-neutral-500">
+              <details className="aside-note"><summary>Focus block shortcuts</summary>
                 Prompts to other threads are held once with what waiting costs; send again to switch.
                 Start a prompt with <code>;;</code> for growth mode, <code>;;r</code> to reveal, <code>;;off</code> to stop.
-              </div>
+              </details>
             )}
-            <button className="btn" onClick={() => act('checkpoint.opened', { block_id: active.block_id }).then(set)}>Checkpoint</button>
+            <button className="btn" onClick={() => act('checkpoint.opened', { block_id: active.block_id }).then(set)}>Check in on this block</button>
           </div>
         ) : (
           <p className="text-sm text-neutral-500">Between blocks. Take a real break.</p>
@@ -69,7 +70,7 @@ export function Day({ today, set }: Props) {
 
       <Section title="Capture">
         <div className="flex gap-2">
-          <input type="text" className="flex-1" value={capture} onChange={(e) => setCapture(e.target.value)}
+          <input type="text" aria-label="A thought to park" className="min-w-0 flex-1" value={capture} onChange={(e) => setCapture(e.target.value)}
             placeholder="A thought to park, or a commitment: “Sam needs the review by 3”" />
           <button className="btn-quiet" disabled={!capture.trim()}
             onClick={() => act('capture.added', { text: capture }).then((t) => { setCapture(''); set(t) })}>Park it</button>
@@ -77,76 +78,7 @@ export function Day({ today, set }: Props) {
         {today.captures.length > 0 && <ul className="text-sm text-neutral-600">{today.captures.map((c, k) => <li key={k}>· {c}</li>)}</ul>}
       </Section>
 
-      <button className="btn-quiet" onClick={() => act('evening.started').then(set)}>End the day: reflect</button>
-    </div>
-  )
-}
-
-export function Checkpoint({ today, set }: Props) {
-  const cp = today.checkpoint!
-  const [outcome, setOutcome] = useState<'finished' | 'unfinished'>('finished')
-  const [note, setNote] = useState('')
-  const questions = cp.question_ids.map((id) => today.questions[id]).filter(Boolean)
-  const complete = () =>
-    act('checkpoint.completed', { block_id: cp.block_id, outcome, resume_note: outcome === 'unfinished' && note ? note : null }).then(set)
-  return (
-    <div className="space-y-6">
-      <div>
-        <div className="label">Checkpoint</div>
-        <h1 className="text-2xl font-semibold">{cp.title}</h1>
-      </div>
-      <div className="flex gap-2">
-        {(['finished', 'unfinished'] as const).map((o) => (
-          <button key={o} className={outcome === o ? 'btn' : 'btn-quiet'} onClick={() => setOutcome(o)}>{o === 'finished' ? 'Finished' : 'Not finished'}</button>
-        ))}
-      </div>
-      {questions.map((q) => {
-        if (q.only_if === 'unfinished') {
-          if (outcome !== 'unfinished') return null
-          return (
-            <div key={q.id} className="space-y-2">
-              <div className="text-sm font-medium">{q.text}</div>
-              <input type="text" className="w-full" value={note} onChange={(e) => setNote(e.target.value)} placeholder="One line: where to pick up" />
-            </div>
-          )
-        }
-        if (q.kind === 'exercise') {
-          return (
-            <div key={q.id} className="card proposed space-y-2">
-              {cp.exercise ? (
-                <QuestionField q={{ ...q, text: cp.exercise }} cadence="block" scope={cp.block_id} answer={cp.answers[q.id]} set={set} />
-              ) : (
-                <p className="text-sm text-neutral-500">{cp.exercise_pending ? 'Writing an exercise from this block…' : 'No exercise for this block.'}</p>
-              )}
-            </div>
-          )
-        }
-        return <QuestionField key={q.id} q={q} cadence="block" scope={cp.block_id} answer={cp.answers[q.id]} set={set} />
-      })}
-      <button className="btn" onClick={complete}>Close the block</button>
-    </div>
-  )
-}
-
-export function Evening({ today, set }: Props) {
-  const scope = today.workday
-  const answers = today.evening_answers
-  const low = (id: string) => (answers[id]?.choice ?? 4) <= 1
-  return (
-    <div className="space-y-6">
-      <div>
-        <div className="label">End of day</div>
-        <h1 className="text-2xl font-semibold">How was today?</h1>
-        <p className="text-sm text-neutral-500">Two or three minutes. Skip anything; skips are counted, not judged.</p>
-      </div>
-      {today.evening_question_ids.map((id) => {
-        const q = today.questions[id]
-        if (!q) return null
-        if (q.only_if === 'fatigue_or_confidence_low' && !(low('daily.fatigue.v1') || low('daily.confidence.v1'))) return null
-        return <QuestionField key={id} q={q} cadence="daily" scope={scope} answer={answers[id]} set={set} />
-      })}
-      <button className="btn" onClick={() => act('day.closed').then(set)}>Close the day</button>
-      <p className="text-xs text-neutral-500">Unfinished work carries forward; tomorrow you’ll explain what you wrote above.</p>
+      <button className="btn-quiet" onClick={() => act('evening.started').then(set)}>Evening reflection</button>
     </div>
   )
 }

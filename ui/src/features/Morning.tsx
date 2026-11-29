@@ -2,54 +2,42 @@ import { useState } from 'react'
 import { act } from '../api/client'
 import type { Props } from './shared'
 
-/** Retrieval comes first: explain yesterday's learning before seeing anything else. */
 export function Morning({ today, set }: Props) {
   const eb = today.explain_back!
   const [text, setText] = useState('')
-  const send = () =>
-    act('reflection.answered', { question_id: 'morning.explain_back.v1', cadence: 'morning', scope: eb.scope, text }).then(set)
-  const skip = () => act('reflection.skipped', { question_id: 'morning.explain_back.v1', cadence: 'morning', scope: eb.scope }).then(set)
-  return (
-    <div className="space-y-4">
-      <div className="label">Before anything else</div>
-      <h1 className="text-2xl font-semibold">Explain this without notes</h1>
-      <p className="text-lg text-neutral-700">“{eb.asked}”</p>
-      <p className="text-sm text-neutral-500">
-        You wrote this {eb.scope}. Say it in your own words; nothing here is scored now. Grading happens later,
-        without knowing which days were Threadline days.
-      </p>
-      <textarea className="w-full" rows={6} value={text} onChange={(e) => setText(e.target.value)} autoFocus
-        placeholder="Type, or use your dictation tool" />
-      <div className="flex gap-2">
-        <button className="btn" disabled={!text.trim()} onClick={send}>Done</button>
-        <button className="btn-quiet" onClick={skip}>Skip today</button>
-      </div>
-    </div>
-  )
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function send(skip: boolean) {
+    setBusy(true)
+    setError('')
+    try {
+      set(await act(skip ? 'reflection.skipped' : 'reflection.answered', {
+        question_id: 'morning.explain_back.v1', cadence: 'morning', scope: eb.scope, ...(skip ? {} : { text }),
+      }))
+    } catch {
+      setError('Couldn’t save just now. Your words are still here.')
+    } finally { setBusy(false) }
+  }
+  return <section className="journal">
+    <div className="chapter"><span aria-hidden="true">☀</span>Morning recall</div>
+    <h1>What stayed with you?</h1>
+    <blockquote><small>Your note from yesterday</small>{eb.asked}</blockquote>
+    <label className="field-label" htmlFor="recall">How would you explain it from memory?</label>
+    <textarea id="recall" className="journal-input" rows={3} value={text} onChange={e => setText(e.target.value)} placeholder="In your own words…" />
+    <div className="actions"><button className="btn" disabled={busy || !text.trim()} onClick={() => send(false)}>Save and continue →</button>
+      <button className="text-action" disabled={busy} onClick={() => send(true)}>Skip today</button></div>
+    {error && <p role="alert" className="error-note">{error}</p>}
+  </section>
 }
 
-/** Feedback right after retrieval: what the record shows. */
 export function Feedback({ today }: Pick<Props, 'today'>) {
   const eb = today.explain_back
   if (!eb || !eb.answered || eb.answer?.skipped) return null
-  return (
-    <details className="card proposed" open={eb.grading === 'done'}>
-      <summary className="cursor-pointer text-sm font-medium">Yesterday’s explanation, compared with the record</summary>
-      <div className="mt-2 space-y-2 text-sm">
-        {eb.grading === 'done' && (
-          <>
-            <p><span className="label">The record shows</span><br />{eb.reference}</p>
-            {eb.missing.length > 0 && (
-              <p><span className="label">Not in your explanation</span><br />{eb.missing.join(' · ')}</p>
-            )}
-          </>
-        )}
-        {eb.grading === 'pending' && <p className="text-neutral-500">Comparing with the record…</p>}
-        {eb.grading === 'waiting_for_credentials' && (
-          <p className="text-neutral-500">Waiting for Claude credentials (<code>threadline llm set-key</code>). Your answer is saved.</p>
-        )}
-        {eb.grading === 'failed' && <p className="text-neutral-500">The comparison failed. Your answer is saved.</p>}
-      </div>
-    </details>
-  )
+  return <details className="aside-note"><summary>Revisit yesterday’s explanation</summary>
+    {eb.grading === 'done' ? <>
+      <p>{eb.reference}</p>
+      {eb.missing.length > 0 && <p><strong>More from the session</strong><br />{eb.missing.join(' · ')}</p>}
+    </> : <p>{eb.grading === 'pending' ? 'Your answer is saved. Preparing feedback…' : eb.grading === 'failed' ?
+      'Your answer is saved. Feedback is unavailable.' : 'Your answer is saved. Feedback will be prepared once Claude is connected.'}</p>}
+  </details>
 }
