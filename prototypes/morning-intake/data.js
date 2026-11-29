@@ -10,7 +10,7 @@ window.MOCK = {
   overnight: { finished: 3, urgent: 0 },
 
   yesterday: {
-    explainPrompt: 'why the eval set needs a time-based split',
+    explainQuestion: 'Why does the eval set need a time-based split?',
     spokenAnswer:
       "Because if you split randomly, rows from the future end up in training, so the model gets graded on things it has effectively already seen. A time-based split keeps everything in the eval set after the training cutoff. I think there was also something about duplicates across users, but I don't remember the details.",
     concluded:
@@ -51,17 +51,15 @@ window.MOCK = {
       "'Where you left off' is deliberately absent. It would anchor the intentions you're about to state.",
     ],
     intake: [
-      "Beat 1 mirrors only what you say. Yesterday's work appears only when you mention it.",
-      'Updates arrive per phrase, in fixed lanes. Nothing already on screen moves.',
-      "Solid = your words. Dashed = Threadline's proposals until you accept them. Click a kind tag to change it.",
-      'Beat 2 adds unmentioned carryover, dependencies, growth-mode suggestions and the capacity check.',
-      "If the day doesn't fit: one question, then the concession ladder, with each change shown.",
-      'Compare the Live timing variant to feel how early suggestions shape what you say.',
+      'Dictate or type your intentions, edit the transcript, then submit it.',
+      'After submission the graph shows your intentions, links to previous work, and suggestions.',
+      'Solid nodes show your intentions or accepted work. Dashed nodes show proposals.',
+      'When the day is overloaded, choose which intention to protect.',
     ],
     day: [
-      'NOW / NEXT / LATER, not a timetable. Only the next block has a duration.',
+      'NOW / NEXT / LATER, not a timetable. Durations are shown for dispatch and the next deep block.',
       'Accepting the plan accepts the concessions listed with it.',
-      'Deep work comes first. Dispatch only clears decisions that unblock agents.',
+      'A brief dispatch clears decisions that unblock agents before the deep block.',
     ],
     dispatch: ['Dispatch is short and only holds what unblocks other threads.', 'Everything else waits for the batch block.'],
     started: ["The status line answers the glance that hooks can't detect."],
