@@ -51,12 +51,10 @@ window.MOCK = {
       "'Where you left off' is deliberately absent. It would anchor the intentions you're about to state.",
     ],
     intake: [
-      "Beat 1 mirrors only what you say. Yesterday's work appears only when you mention it.",
-      'Updates arrive per phrase, in fixed lanes. Nothing already on screen moves.',
-      "Solid = your words. Dashed = Threadline's proposals until you accept them. Click a kind tag to change it.",
-      'Beat 2 adds unmentioned carryover, dependencies, growth-mode suggestions and the capacity check.',
-      "If the day doesn't fit: one question, then the concession ladder, with each change shown.",
-      'Compare the Live timing variant to feel how early suggestions shape what you say.',
+      'Dictate or type your intentions, edit the transcript, then submit it.',
+      'After submission the graph shows your intentions, links to previous work, and suggestions.',
+      'Solid nodes show your intentions or accepted work. Dashed nodes show proposals.',
+      'When the day is overloaded, choose which intention to protect.',
     ],
     day: [
       'NOW / NEXT / LATER, not a timetable. Durations are shown for dispatch and the next deep block.',

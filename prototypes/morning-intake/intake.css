@@ -18,8 +18,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 button:disabled { opacity: .52; }
 button.primary { padding: 9px 16px; }
 button.primary span { margin-left: 8px; }
-.mast, .compare-mast { border-bottom: 1px solid var(--line); }
-.mast-inner, .compare-mast {
+.mast { border-bottom: 1px solid var(--line); }
+.mast-inner {
   display: flex; gap: 16px; align-items: baseline; padding: 21px clamp(18px, 5vw, 80px);
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 600 23px/1 var(--display); letter-spacing: -.05em; }
@@ -67,8 +67,6 @@ blockquote { margin: 26px 0 32px; border-left: 2px solid var(--ink); padding-lef
 .own-answer { border-top: 1px solid var(--line); padding: 16px 0; }
 .own-answer p { max-width: 68ch; }
 .capture { margin: 24px 0; }
-.phrase-row { display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--ink2); padding: 7px 0; }
-#phrase { min-width: 0; flex: 1; font: 20px/1.45 var(--display); background: transparent; border: 0; padding: 4px 2px; }
 .transcript { font: 19px/1.5 var(--display); margin: 0 0 16px; }
 .graph { margin: 26px 0; padding: 16px 0 0; border-top: 1px solid var(--line); }
 .lane { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1.2fr) 20px minmax(0, 1.2fr); align-items: center; padding: 8px 0; }
@@ -88,7 +86,6 @@ blockquote { margin: 26px 0 32px; border-left: 2px solid var(--ink); padding-lef
 .outline li { margin-bottom: 16px; }
 .outline .sub { margin: 5px 0 0 20px; font-size: 13px; color: var(--ink2); }
 .outline .sub.y { padding-left: 10px; border-left: 1px solid var(--line); }
-.disclosure { display: flex; width: 100%; align-items: center; justify-content: space-between; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0; color: var(--ink2); }
 .tray { margin: 22px 0; }
 .tray .node { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .tray .seg button { font-size: 12px; }

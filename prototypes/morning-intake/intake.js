@@ -20,13 +20,14 @@
   const S = {
     screen: P.screen || 'arrival',
     layout: P.layout || 'lanes',
-    timing: P.timing || 'twobeat',
     scenario: P.scenario || 'fits',
     notes: P.notes === '1',
     logOpen: false,
     toolsOpen: P.notes === '1',
   };
 
+  const SpeechInput = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
   let I;
   const timers = [];
   const later = (ms, f) => timers.push(setTimeout(f, ms));
@@ -34,13 +35,14 @@
   const isFresh = (t) => !!t && now() - t < FRESH_MS;
 
   function reset() {
+    releaseMic();
     timers.splice(0).forEach(clearTimeout);
     I = {
       explain: '', explainMode: 'type', speaking: false,
-      beat: 1, beat2At: 0, transcript: [], draft: '',
-      listening: false, reading: 0, playing: false, scriptIdx: 0,
+      phase: 'capture', visibleIntentions: 0, revealedAt: 0, transcript: [], draft: '',
+      interim: '', micMessage: '', submitOnEnd: false, playing: false, scriptIdx: 0,
       objectives: [], meeting: null, sg: {}, carry: {}, dedicated: null, choice: null,
-      nextId: 1, dispatch: {}, reviewOpen: false,
+      nextId: 1, dispatch: {},
     };
   }
   reset();
@@ -48,55 +50,122 @@
   // ---------- dictation simulation ----------
   const script = () => M.scripts[S.scenario] || M.scripts.fits;
 
+  function appendDraft(text) {
+    I.draft += (I.draft.trim() ? '\n' : '') + text.trim();
+  }
+
   function play() {
-    if (I.playing || I.beat !== 1) return;
-    if (I.scriptIdx >= script().length) {
-      toast('The example is complete. Add an intention or review your day.');
-      return;
-    }
+    if (I.playing || recognition || I.phase !== 'capture') return;
     I.playing = true;
-    step();
-  }
-  function step() {
-    if (!I.playing) return;
-    if (I.scriptIdx >= script().length) {
-      I.playing = false;
+    I.micMessage = '';
+    function step() {
+      const phrase = script()[I.scriptIdx++];
+      appendDraft(phrase.text);
+      I.playing = I.scriptIdx < script().length;
       render();
-      return;
+      if (I.playing) later(1000, step);
     }
-    I.listening = true;
-    render();
-    later(1000, () => {
-      I.listening = false;
-      const ph = script()[I.scriptIdx++];
-      hear(ph.text, ph.effects);
-      later(1500, step);
-    });
+    if (I.scriptIdx < script().length) step();
   }
+
   function pause() {
     I.playing = false;
-    I.listening = false;
     timers.splice(0).forEach(clearTimeout);
   }
 
-  // A phrase arrives whole, as a dictation tool inserts it, then the parser reads it.
-  function hear(text, effects) {
-    const session = I;
-    I.transcript.push({ text, at: now() });
-    I.reading++;
-    log('fact', `intake.phrase "${text}"`);
-    render();
-    setTimeout(() => {
-      if (I !== session) return;
-      I.reading--;
-      const fx = effects || parse(text);
-      fx.forEach(apply);
-      log('interpretation', `intent_parse v0 → ${fx.map(describe).join(', ') || 'no change'}`);
-      if (I.beat === 2 && !active().length && !I.reading) I.beat = 1;
-      if (I.beat === 2) logDecision();
-      render();
-    }, 650);
+  function releaseMic() {
+    if (!recognition) return;
+    const mic = recognition;
+    recognition = null;
+    mic.onresult = mic.onerror = mic.onend = null;
+    mic.abort();
+    I.interim = '';
+    I.submitOnEnd = false;
   }
+
+  function dictate() {
+    if (!SpeechInput || recognition || I.playing || I.phase !== 'capture') return;
+    const mic = new SpeechInput();
+    recognition = mic;
+    mic.continuous = true;
+    mic.interimResults = true;
+    mic.lang = document.documentElement.lang || 'en';
+    I.micMessage = '';
+    mic.onresult = event => {
+      I.interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) appendDraft(result[0].transcript);
+        else I.interim += result[0].transcript + ' ';
+      }
+      render();
+    };
+    mic.onerror = () => {
+      I.submitOnEnd = false;
+      I.micMessage = 'Dictation stopped. You can edit the transcript or use keyboard dictation.';
+      if (I.interim.trim()) appendDraft(I.interim);
+      I.interim = '';
+      render();
+    };
+    mic.onend = () => {
+      recognition = null;
+      if (I.interim.trim()) appendDraft(I.interim);
+      I.interim = '';
+      if (I.submitOnEnd) submitIntentions();
+      I.submitOnEnd = false;
+      render();
+    };
+    try {
+      mic.start();
+    } catch {
+      recognition = null;
+      I.micMessage = 'Microphone unavailable. Type here or use keyboard dictation.';
+    }
+  }
+
+  function submitIntentions() {
+    if (I.phase !== 'capture') return;
+    if (recognition) {
+      I.submitOnEnd = true;
+      recognition.stop();
+      return;
+    }
+    const text = I.draft.trim();
+    if (!text) return;
+    pause();
+    I.transcript.push(text);
+    I.draft = '';
+    I.micMessage = '';
+    log('fact', `intake.submitted "${text}"`);
+    const phrases = text.split(/\n+|(?<=[.!?])\s+/).filter(phrase => phrase.trim());
+    for (const phrase of phrases) {
+      const sample = script().find(entry => entry.text === phrase.trim());
+      const effects = sample ? sample.effects : parse(phrase.trim());
+      effects.forEach(apply);
+      log('interpretation', `intent_parse v0 → ${effects.map(describe).join(', ')}`);
+    }
+    I.phase = 'intentions';
+    I.visibleIntentions = 1;
+    const finish = () => {
+      I.phase = 'review';
+      I.revealedAt = now();
+      logDecision();
+      render();
+    };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) finish();
+    else {
+      const count = I.objectives.length;
+      const interval = Math.min(300, 1000 / Math.max(1, count));
+      for (let i = 2; i <= count; i++) {
+        later((i - 1) * interval, () => { I.visibleIntentions = i; render(); });
+      }
+      const linksAt = Math.max(500, count * interval);
+      later(linksAt, () => { I.phase = 'links'; render(); });
+      later(linksAt + 750, finish);
+    }
+    window.scrollTo(0, 0);
+  }
+
 
   const active = () => I.objectives.filter((o) => !o.leaving);
   const find = (id) => active().find((o) => o.id === id);
@@ -308,16 +377,21 @@
   function ensureSeeded() {
     if (I.objectives.length) return;
     script().forEach((ph) => {
-      I.transcript.push({ text: ph.text, at: 0 });
+      I.transcript.push(ph.text);
       ph.effects.forEach(apply);
     });
     I.scriptIdx = script().length;
     I.objectives.forEach((o) => { o.bornAt = 0; o.changedAt = 0; });
     if (I.meeting) I.meeting.bornAt = 0;
-    I.beat = 2;
+    I.phase = 'review';
     if (S.scenario === 'overloaded') I.choice = 'o2';
   }
   function goTo(screen) {
+    releaseMic();
+    if (I.phase === 'intentions' || I.phase === 'links') {
+      I.phase = 'review';
+      logDecision();
+    }
     if (['day', 'dispatch', 'started'].includes(screen)) ensureSeeded();
     pause();
     I.speaking = false;
@@ -364,13 +438,11 @@
     </div></header>${S.toolsOpen ? `<div class="chrome lab">
       <nav>${SCREENS.map(([k, l]) => `<button class="${k === S.screen ? 'on' : ''}" data-act="go" data-v="${k}">${l}</button>`).join('')}</nav>
       ${seg('Layout', 'layout', [['lanes', 'Lanes'], ['outline', 'Outline']], S.layout)}
-      ${seg('Timing', 'timing', [['twobeat', 'Two-beat'], ['live', 'Live']], S.timing)}
       ${seg('Scenario', 'scenario', [['fits', 'Fits'], ['overloaded', 'Overloaded'], ['offday', 'Off day']], S.scenario)}
       <span class="spacer"></span>
       <button data-act="toggle-notes" class="${S.notes ? 'on' : ''}">Notes</button>
       <button data-act="toggle-log" class="${S.logOpen ? 'on' : ''}">Event log (${Proto.events.length})</button>
       <button data-act="restart">Reset</button>
-      <a class="btn" href="compare.html">Compare ↗</a>
     </div>` : ''}`;
   }
   function notesPanel() {
@@ -424,54 +496,48 @@
   }
 
   function intake() {
-    const review = I.beat === 2;
-    const showAdds = review || S.timing === 'live';
+    if (I.phase === 'capture') return capture();
+    const ready = I.phase === 'review';
     const p = plan();
-    const graph = S.layout === 'lanes' ? lanes(p, showAdds) : outline(p, showAdds);
-    const time = `${esc(M.day.windows)}${I.meeting ? ` · ${esc(I.meeting.label)}` : ''}`;
+    const graph = S.layout === 'lanes' ? lanes(p, ready) : outline(p, ready);
+    const status = I.phase === 'intentions' ? 'Adding your intentions…'
+      : I.phase === 'links' ? 'Connecting yesterday’s work…' : '';
     return `<section class="sheet intake">
-      <div class="label">${review ? 'Plan review' : 'Morning intentions'}</div>
-      <h1>${review ? (p.needsChoice ? 'What needs protecting?' : 'Does this day fit?') : 'What would make today a good day?'}</h1>
-      <p class="lead small-lead">${time}</p>
-      ${review ? `${beat2(p)}
-        <button class="disclosure" data-act="review-options" aria-expanded="${I.reviewOpen}">Intentions and suggestions <span>${I.reviewOpen ? '−' : '+'}</span></button>
-        ${I.reviewOpen ? `${micPanel()}${graph}${tray(p)}${capacity(p)}` : ''}`
-        : `${micPanel()}${graph}${showAdds && active().length ? tray(p) + capacity(p) : ''}`}
+      <div class="label">Morning intentions</div><h1>Your attention graph</h1>
+      ${status ? `<p role="status">${status}</p>` : ''}
+      ${graph}
+      ${I.meeting ? `<p class="small">${esc(I.meeting.label)}</p>` : ''}
+      ${ready ? `<button class="quiet" data-act="add-more">Add or correct an intention</button>
+        ${active().length ? tray(p) + capacity(p) + planReview(p) : '<p>Add an intention to plan your day.</p>'}` : ''}
     </section>`;
   }
 
-  function micPanel() {
+  function capture() {
     const ended = I.scriptIdx >= script().length;
-    const playback = I.playing ? 'Pause example' : I.scriptIdx ? 'Resume example' : 'Simulate voice';
-    const status = I.listening ? 'Listening…' : I.reading ? 'Adding phrase…' : '';
-    return `<div class="capture">
-      ${I.transcript.length ? `<p class="transcript">${I.transcript.map(t => esc(t.text)).join(' ')}</p>` : ''}
-      <form class="phrase-row" id="phrase-form">
-        <input id="phrase" aria-label="An intention or correction" autocomplete="off" placeholder="${I.beat === 2 ? 'Add or correct an intention…' : 'Type an intention…'}" value="${esc(I.draft)}">
-        <button type="submit" id="add-phrase" ${I.draft.trim() ? '' : 'disabled'}>Add</button>
-      </form>
-      ${S.toolsOpen && !EMBED ? exampleCorrections() : ''}
-      ${I.beat === 1 ? `<div class="actions">
-        <button class="primary" data-act="done-speaking" ${active().length && !I.reading && !I.draft.trim() ? '' : 'disabled'}>Review my day <span aria-hidden="true">→</span></button>
-        ${ended && !I.playing ? '' : `<button class="quiet" data-act="${I.playing ? 'pause' : 'play'}">${playback}</button>`}
-        <span class="small muted" role="status">${status}</span></div>` :
-        '<button class="quiet" data-act="add-more">Return to capture</button>'}
-    </div>`;
+    const sampleLabel = I.playing ? 'Pause example' : I.scriptIdx ? 'Resume example' : 'Try an example';
+    const status = I.micMessage || (I.submitOnEnd ? 'Finishing dictation…' : recognition ? 'Listening…' : '');
+    return `<section class="sheet intake"><div class="label">Morning intentions</div>
+      <h1>${I.transcript.length ? 'What would you change?' : 'What would make today a good day?'}</h1>
+      <p class="lead small-lead">${esc(M.day.windows)}</p>
+      ${I.transcript.length ? `<details><summary>Previously submitted</summary><p class="transcript">${esc(I.transcript.join(' '))}</p></details>` : ''}
+      <div class="capture writing">
+        <textarea id="intentions" rows="4" aria-label="Your intentions" placeholder="Dictate or type your intentions…" ${recognition ? 'readonly' : ''}>${esc(I.draft)}</textarea>
+        ${I.interim ? `<p class="transcript muted">${esc(I.interim)}</p>` : ''}
+        <div class="actions">
+          ${SpeechInput ? `<button data-act="${recognition ? 'stop-mic' : 'dictate'}" ${I.playing || I.submitOnEnd ? 'disabled' : ''}>${recognition ? 'Stop dictation' : 'Speak'}</button>` : ''}
+          <button class="primary" data-act="submit-intentions" ${I.submitOnEnd || !(I.draft.trim() || I.interim.trim()) ? 'disabled' : ''}>Submit intentions →</button>
+          ${ended || recognition ? '' : `<button class="quiet" data-act="${I.playing ? 'pause' : 'play'}">${sampleLabel}</button>`}
+          ${I.transcript.length ? '<button class="quiet" data-act="back-to-graph">Back to graph</button>' : ''}
+        </div><p class="small muted" role="status">${esc(status)}</p>
+      </div></section>`;
   }
 
-  function exampleCorrections() {
-    const examples = [];
-    if (active().some(o => /sdk/i.test(o.title))) examples.push("No, the SDK sketch isn't today");
-    if (active().some(o => o.link === 'y-eval' && o.kind !== 'commitment')) examples.push('Sam needs the split fix reviewed by 3');
-    return examples.length ? `<div class="examples"><span class="small muted">Try a correction</span>
-      ${examples.map(text => `<button class="quiet tiny" data-act="example" data-v="${esc(text)}">${esc(text)}</button>`).join('')}</div>` : '';
-  }
 
   function objNode(o, deferred) {
     return `<div class="node ${isFresh(o.bornAt) ? 'fresh' : ''} ${isFresh(o.changedAt) ? 'changed' : ''} ${deferred ? 'deferred' : ''}">
       <b>${esc(o.title)}</b>
       <div class="meta">
-        <button class="tag" data-act="kind" data-v="${o.id}" title="Change the kind of this intention">${o.kind}</button>
+        <button class="tag" data-act="kind" data-v="${o.id}" ${I.phase === 'review' ? '' : 'disabled'} title="Change the kind of this intention">${o.kind}</button>
         ${o.kind === 'commitment' ? `<span class="small">${esc(o.who)} · by ${esc(o.by)}</span>` : ''}
         ${deferred ? '<span class="small">→ tomorrow</span>' : ''}
       </div>
@@ -480,7 +546,7 @@
   function sgNode(o, s, p) {
     const st = I.sg[s.id];
     const deferred = itemDeferred(p, s.id);
-    const born = Math.max(o.bornAt || 0, I.beat2At || 0);
+    const born = I.revealedAt;
     return `<div class="node sg ${st === 'accepted' ? 'accepted' : ''} ${deferred ? 'deferred' : ''} ${isFresh(born) ? 'fresh late' : ''}">
       <b>${esc(s.text)}</b>
       <small>${esc(s.why)}${s.min ? ` · +${s.min} min` : ''}${deferred ? ' · downgraded' : ''}${st === 'accepted' ? ' · accepted' : ''}</small>
@@ -489,16 +555,17 @@
   }
   const visibleSgs = (o, showAdds) => (showAdds ? suggestionsFor(o).filter((s) => I.sg[s.id] !== 'dismissed') : []);
   const yOf = (o) => o.link && M.yesterday.unfinished.find((x) => x.id === o.link);
-  const empty = '';
+  const visibleObjectives = () => I.phase === 'intentions'
+    ? I.objectives.slice(0, I.visibleIntentions) : I.objectives;
 
   function lanes(p, showAdds) {
-    if (!I.objectives.length) return empty;
+    if (!I.objectives.length) return '';
     const lane = (o) => {
-      const y = yOf(o);
+      const y = I.phase !== 'intentions' && yOf(o);
       const sgs = visibleSgs(o, showAdds);
       return `<div class="lane ${o.leaving ? 'leaving' : ''}">
         <div>${y ? `<div class="node y ${isFresh(o.bornAt) ? 'lit' : ''}"><b>${y.thread} · ${esc(y.title)}</b><small>${esc(y.state)}</small></div>` : ''}</div>
-        <div class="conn ${y ? 'solid' : ''}">${y ? `<span>continues</span>${I.beat === 2 ? `<button class="tiny" data-act="unlink" data-v="${o.id}">not the same</button>` : ''}` : ''}</div>
+        <div class="conn ${y ? 'solid' : ''}">${y ? `<span>continues</span>${I.phase === 'review' ? `<button class="tiny" data-act="unlink" data-v="${o.id}">not the same</button>` : ''}` : ''}</div>
         <div>${objNode(o, showAdds && itemDeferred(p, o.id))}</div>
         <div class="conn ${sgs.length ? 'dashed' : ''}"></div>
         <div>${sgs.map((s) => sgNode(o, s, p)).join('')}</div>
@@ -506,22 +573,22 @@
     };
     return `<div class="graph">
       <div class="lane head"><div>Yesterday</div><div></div><div>Today · your words</div><div></div><div>${showAdds ? 'Threadline adds' : ''}</div></div>
-      ${I.objectives.map(lane).join('')}
+      ${visibleObjectives().map(lane).join('')}
     </div>`;
   }
 
   function outline(p, showAdds) {
-    if (!I.objectives.length) return empty;
+    if (!I.objectives.length) return '';
     const item = (o) => {
-      const y = yOf(o);
+      const y = I.phase !== 'intentions' && yOf(o);
       const sgs = visibleSgs(o, showAdds);
       return `<li class="${o.leaving ? 'leaving' : ''}">
         ${objNode(o, showAdds && itemDeferred(p, o.id))}
-        ${y ? `<div class="sub y ${isFresh(o.bornAt) ? 'lit' : ''}">↳ continues yesterday: ${y.thread} · ${esc(y.title)} (${esc(y.state)}) ${I.beat === 2 ? `<button class="tiny" data-act="unlink" data-v="${o.id}">not the same</button>` : ''}</div>` : ''}
+        ${y ? `<div class="sub y ${isFresh(o.bornAt) ? 'lit' : ''}">↳ continues yesterday: ${y.thread} · ${esc(y.title)} (${esc(y.state)}) ${I.phase === 'review' ? `<button class="tiny" data-act="unlink" data-v="${o.id}">not the same</button>` : ''}</div>` : ''}
         ${sgs.map((s) => `<div class="sub">${sgNode(o, s, p)}</div>`).join('')}
       </li>`;
     };
-    return `<ul class="graph outline">${I.objectives.map(item).join('')}</ul>`;
+    return `<ul class="graph outline">${visibleObjectives().map(item).join('')}</ul>`;
   }
 
   function choiceSeg(act, id, opts, cur) {
@@ -531,7 +598,7 @@
   }
   function tray(p) {
     const d = M.dedicated;
-    return `<div class="tray ${isFresh(I.beat2At) ? 'fresh late' : ''}">
+    return `<div class="tray ${isFresh(I.revealedAt) ? 'fresh late' : ''}">
       <div class="label">Other work to consider</div>
       ${unmentioned()
         .map(
@@ -580,7 +647,7 @@
     return list || still ? `<div class="concessions"><div class="label">Deferred or changed</div>${list}${still}</div>` : '';
   }
 
-  function beat2(p) {
+  function planReview(p) {
     if (p.needsChoice) {
       return `<div class="decision">
         <p class="decision-title">You’re ${p.over} minutes over. Which intention would you keep?</p>
@@ -592,7 +659,7 @@
       <p class="fit">${verdict(p)}.</p>
       ${blocksHtml(blocks(p))}
       ${concessionsHtml(p)}
-      <div class="actions"><button class="primary" data-act="looks-right" ${I.reading || I.draft.trim() || !active().length ? 'disabled' : ''}>Accept plan <span aria-hidden="true">→</span></button>
+      <div class="actions"><button class="primary" data-act="looks-right">Accept plan <span aria-hidden="true">→</span></button>
         ${I.choice ? '<button class="quiet" data-act="rechoose">Change priority</button>' : ''}</div>
     </div>`;
   }
@@ -637,8 +704,14 @@
   const H = {
     go: (v) => goTo(v),
     tools: () => (S.toolsOpen = !S.toolsOpen),
-    example: (text) => hear(text, null),
-    'review-options': () => (I.reviewOpen = !I.reviewOpen),
+    dictate,
+    'stop-mic': () => recognition?.stop(),
+    'submit-intentions': submitIntentions,
+    'back-to-graph': () => {
+      releaseMic();
+      pause();
+      I.phase = 'review';
+    },
     set: (v, el) => {
       const k = el.dataset.k;
       S[k] = v;
@@ -690,16 +763,9 @@
     },
     play: () => play(),
     pause: () => pause(),
-    'done-speaking': () => {
-      pause();
-      I.beat = 2;
-      I.beat2At = now();
-      I.reviewOpen = false;
-      window.scrollTo(0, 0);
-      logDecision();
-    },
     'add-more': () => {
-      I.beat = 1;
+      I.phase = 'capture';
+      window.scrollTo(0, 0);
     },
     kind: (v) => {
       const o = find(v);
@@ -708,14 +774,14 @@
       if (o.kind === 'commitment' && !o.who) Object.assign(o, { who: 'Someone', by: '5:00 pm' });
       o.changedAt = now();
       log('fact', `objective.kind ${o.id} → ${o.kind} (your correction)`);
-      if (I.beat === 2) logDecision();
+      if (I.phase === 'review') logDecision();
     },
     unlink: (v) => {
       const o = find(v);
       if (!o) return;
       log('fact', `link.rejected ${o.id} ↛ ${o.link} (not the same work)`);
       o.link = null;
-      if (I.beat === 2) logDecision();
+      if (I.phase === 'review') logDecision();
     },
     'sg-accept': (v) => {
       I.sg[v] = 'accepted';
@@ -724,17 +790,17 @@
     'sg-dismiss': (v) => {
       I.sg[v] = 'dismissed';
       log('fact', `suggestion.dismissed ${v}`);
-      if (I.beat === 2) logDecision();
+      if (I.phase === 'review') logDecision();
     },
     carry: (v, el) => {
       I.carry[el.dataset.id] = v;
       log('fact', `carryover.${v} ${el.dataset.id}`);
-      if (I.beat === 2) logDecision();
+      if (I.phase === 'review') logDecision();
     },
     dedicated: (v) => {
       I.dedicated = v;
       log('fact', `dedicated.${v} "${M.dedicated.title}"`);
-      if (I.beat === 2) logDecision();
+      if (I.phase === 'review') logDecision();
     },
     choose: (v) => {
       I.choice = v;
@@ -765,13 +831,10 @@
     render();
   });
   app.addEventListener('input', (e) => {
-    if (e.target.id === 'phrase') {
+    if (e.target.id === 'intentions') {
       I.draft = e.target.value;
-      document.getElementById('add-phrase').disabled = !I.draft.trim();
-      const review = app.querySelector('[data-act="done-speaking"]');
-      const accept = app.querySelector('[data-act="looks-right"]');
-      if (accept) accept.disabled = !!I.draft.trim() || !!I.reading || !active().length;
-      if (review) review.disabled = !!I.draft.trim() || !active().length || !!I.reading;
+      const submit = app.querySelector('[data-act="submit-intentions"]');
+      if (submit) submit.disabled = !I.draft.trim();
     }
     if (e.target.id === 'explain') {
       I.explain = e.target.value;
@@ -780,28 +843,6 @@
       const speak = app.querySelector('[data-act="speak"]');
       if (speak) speak.disabled = !!I.explain.trim();
     }
-  });
-  app.addEventListener('submit', (e) => {
-    if (e.target.id !== 'phrase-form') return;
-    e.preventDefault();
-    const phrase = I.draft.trim();
-    if (!phrase) return;
-    I.draft = '';
-    hear(phrase, null);
-    document.getElementById('phrase')?.focus();
-  });
-
-  // compare.html drives both panes with these messages.
-  window.addEventListener('message', (e) => {
-    if (!EMBED || e.source !== window.parent) return;
-    const type = e.data && e.data.type;
-    if (type === 'play') {
-      if (S.screen !== 'intake') goTo('intake');
-      play();
-    } else if (type === 'done' && S.screen === 'intake' && I.beat === 1 && active().length && !I.reading && !I.draft.trim()) {
-      H['done-speaking']();
-    }
-    render();
   });
 
   if (['day', 'dispatch', 'started'].includes(S.screen)) ensureSeeded();
