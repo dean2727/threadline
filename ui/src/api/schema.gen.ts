@@ -58,6 +58,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review */
+        get: operations["review_api_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/today": {
         parameters: {
             query?: never;
@@ -113,6 +130,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AgentView
+         * @description An agent working now, and what to think about while it does.
+         */
+        AgentView: {
+            /** Context */
+            context: string | null;
+            /** Expected Min */
+            expected_min: number;
+            /** Minutes Left */
+            minutes_left: number;
+            /** Serves */
+            serves: string | null;
+            /** Thread */
+            thread: string;
+            /** While You Wait */
+            while_you_wait: string | null;
+        };
         /** AnalysisView */
         AnalysisView: {
             /**
@@ -156,10 +191,25 @@ export interface components {
             /** Context */
             context?: string | null;
             /**
+             * Demands
+             * @default []
+             */
+            demands: components["schemas"]["DemandView"][];
+            /**
              * Due
              * @default false
              */
             due: boolean;
+            /**
+             * Engagement
+             * @default
+             */
+            engagement: string;
+            /**
+             * Growth
+             * @default []
+             */
+            growth: string[];
             /**
              * In Agent Windows
              * @default []
@@ -209,6 +259,33 @@ export interface components {
              * @default []
              */
             window_ids: string[];
+            /**
+             * Windows
+             * @default []
+             */
+            windows: string[];
+        };
+        /**
+         * ChangeView
+         * @description An agent's proposed change to one of your intentions: waits for you.
+         */
+        ChangeView: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Candidate Title */
+            candidate_title: string;
+            /** Field */
+            field: string;
+            /** Id */
+            id: string;
+            /** Minutes */
+            minutes: number | null;
+            /** Proposed */
+            proposed: string;
+            /** Thread */
+            thread: string | null;
+            /** Why */
+            why: string;
         };
         /** CheckpointItem */
         CheckpointItem: {
@@ -241,6 +318,24 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * CommitmentView
+         * @description A commitment read from something you parked. It joins the day when you confirm it.
+         */
+        CommitmentView: {
+            /** Capture */
+            capture: string;
+            /** Deadline */
+            deadline: string | null;
+            /** Id */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Owed To */
+            owed_to: string | null;
+            /** Title */
+            title: string;
+        };
         /** ConcessionView */
         ConcessionView: {
             /** Rung */
@@ -257,6 +352,76 @@ export interface components {
             ids: string[];
             /** Name */
             name: string | null;
+        };
+        /**
+         * DayForecastView
+         * @description The running forecast once the day is under way, as a range.
+         */
+        DayForecastView: {
+            /**
+             * Bottleneck
+             * @enum {string}
+             */
+            bottleneck: "none" | "time" | "chain";
+            /** Calibration */
+            calibration: number;
+            /** Left Min */
+            left_min: number;
+            /** Need High */
+            need_high: number;
+            /** Need Low */
+            need_low: number;
+            /** Risks */
+            risks: components["schemas"]["RiskView"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "on_track" | "at_risk" | "over";
+            /** Switch Min */
+            switch_min: number;
+        };
+        /**
+         * DemandView
+         * @description Something an agent session needs from your thinking, as a node in the day.
+         */
+        DemandView: {
+            /** Agent Waiting */
+            agent_waiting: boolean;
+            /** Concept */
+            concept?: string | null;
+            /** Consequential */
+            consequential: boolean;
+            /** Context */
+            context: string | null;
+            /** Demand */
+            demand: string;
+            /** Id */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Mode */
+            mode: string;
+            /** Thread */
+            thread: string;
+            /** Title */
+            title: string;
+            /**
+             * Value
+             * @default none
+             */
+            value: string;
+        };
+        /** EvalView */
+        EvalView: {
+            /** Detail */
+            detail: string;
+            /** N */
+            n: number;
+            /** Name */
+            name: string;
+            /** Value */
+            value: number | null;
         };
         /** ExplainBackView */
         ExplainBackView: {
@@ -312,6 +477,50 @@ export interface components {
             /** Usable Min */
             usable_min: number;
         };
+        /**
+         * FoundView
+         * @description Work an agent surfaced, under one of your intentions or unplaced.
+         */
+        FoundView: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Minutes */
+            minutes: number;
+            /** Status */
+            status: string;
+            /** Thread */
+            thread: string;
+            /** Title */
+            title: string;
+            /** Under */
+            under: string | null;
+            /** Why */
+            why: string;
+        };
+        /**
+         * GateView
+         * @description What the gate raised in the active block. Only "interrupt" is pushed.
+         */
+        GateView: {
+            /** Id */
+            id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Start By
+             * Format: date-time
+             */
+            start_by: string;
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "interrupt" | "wrap_up";
+            /** Title */
+            title: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -326,6 +535,8 @@ export interface components {
             checks: string[];
             /** Context */
             context?: string | null;
+            /** Deadline */
+            deadline?: string | null;
             /**
              * Deferred
              * @default false
@@ -344,6 +555,11 @@ export interface components {
             est_basis: "yours" | "stated" | "researched" | "default";
             /** Est Min */
             est_min: number;
+            /**
+             * Found
+             * @default []
+             */
+            found: components["schemas"]["FoundView"][];
             /**
              * Growth Min
              * @default 0
@@ -372,6 +588,8 @@ export interface components {
              * @enum {string}
              */
             origin: "you" | "proposed";
+            /** Owed To */
+            owed_to?: string | null;
             /** Quote */
             quote?: string | null;
             /**
@@ -394,6 +612,93 @@ export interface components {
             /** Why */
             why: string;
         };
+        /**
+         * MomentView
+         * @description A one-tap question about something you just did.
+         */
+        MomentView: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Question Id */
+            question_id: string;
+            /** Thread */
+            thread: string | null;
+        };
+        /** PlacementView */
+        PlacementView: {
+            /** Changes Feasibility */
+            changes_feasibility: boolean;
+            /** Engagement */
+            engagement: string;
+            /** Joins */
+            joins: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Overlaps Agent */
+            overlaps_agent: string | null;
+            /** Shorten Current */
+            shorten_current: boolean;
+            /** Title */
+            title: string;
+            /** Why */
+            why: string;
+        };
+        /** PredictionView */
+        PredictionView: {
+            /** Graded */
+            graded: number;
+            /** Predicted */
+            predicted: number;
+            /**
+             * Workday
+             * Format: date
+             */
+            workday: string;
+        };
+        /** ProfileView */
+        ProfileView: {
+            /** Area */
+            area: string;
+            /** Evidence */
+            evidence: string[];
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Text */
+            text: string;
+        };
+        /** QuestionExampleView */
+        QuestionExampleView: {
+            /** Fair */
+            fair: boolean | null;
+            /** N */
+            n: number;
+            /** Quote */
+            quote: string;
+            /** Request Id */
+            request_id: string;
+            /** Score */
+            score: number;
+            /** Sharper */
+            sharper: string;
+            /** Strength */
+            strength: string;
+            /**
+             * Workday
+             * Format: date
+             */
+            workday: string;
+        };
         /** QuestionView */
         QuestionView: {
             /** Id */
@@ -412,6 +717,76 @@ export interface components {
             scale: string[];
             /** Text */
             text: string;
+        };
+        /** QueueItemView */
+        QueueItemView: {
+            /** Agent Waiting */
+            agent_waiting: boolean;
+            /**
+             * Artifacts
+             * @default []
+             */
+            artifacts: string[];
+            /** Ask */
+            ask: string;
+            /** Better Question */
+            better_question?: string | null;
+            /** Concept */
+            concept?: string | null;
+            /**
+             * Consequential
+             * @default false
+             */
+            consequential: boolean;
+            /** Context */
+            context?: string | null;
+            /** Demand */
+            demand?: string | null;
+            /** Effort */
+            effort: string;
+            /** Faculties */
+            faculties: string[];
+            /** Faculty */
+            faculty?: string | null;
+            /** Gap Question */
+            gap_question?: string | null;
+            /** Knowledge */
+            knowledge: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Mode */
+            mode: string;
+            /** Needs */
+            needs: string;
+            /** Placed In */
+            placed_in?: string | null;
+            /** Primer */
+            primer?: string | null;
+            /** Question */
+            question: string | null;
+            /** Request Id */
+            request_id?: string | null;
+            /** Root */
+            root: string;
+            /** Serves */
+            serves: string | null;
+            /** Serves Title */
+            serves_title: string | null;
+            /** Session Id */
+            session_id: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Summary */
+            summary: string;
+            /** Thread */
+            thread: string;
+            /** Urgency */
+            urgency: string;
+            /** Value */
+            value: string;
         };
         /** RelationView */
         RelationView: {
@@ -443,6 +818,33 @@ export interface components {
             /** Why */
             why: string;
         };
+        /** ReplanBlockView */
+        ReplanBlockView: {
+            /** Items */
+            items: string[];
+            /** Kind */
+            kind: string;
+            /** Minutes */
+            minutes: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ReplanView
+         * @description An updated rest-of-day, waiting for you. Your plan stands until you take it.
+         */
+        ReplanView: {
+            /** Blocks */
+            blocks: components["schemas"]["ReplanBlockView"][];
+            /** Changes */
+            changes: string[];
+            /** Concessions */
+            concessions: components["schemas"]["ConcessionView"][];
+            /** Id */
+            id: string;
+            /** Reason */
+            reason: string;
+        };
         /**
          * ResearchView
          * @description What reading your code found about one intention. A proposal.
@@ -471,6 +873,166 @@ export interface components {
             /** Project */
             project: string | null;
         };
+        /** ReviewDayView */
+        ReviewDayView: {
+            /** Blocks Finished */
+            blocks_finished: number;
+            /** Blocks Run */
+            blocks_run: number;
+            /** Completed */
+            completed: number;
+            /** Condition */
+            condition: string | null;
+            /** Explain Back */
+            explain_back: number | null;
+            /** Gates */
+            gates: number;
+            /** Growth Prompts */
+            growth_prompts: number;
+            /** Holds */
+            holds: number;
+            /** Intentions */
+            intentions: number;
+            /** Questions */
+            questions: number | null;
+            /** Switches */
+            switches: number;
+            /**
+             * Workday
+             * Format: date
+             */
+            workday: string;
+        };
+        /**
+         * ReviewView
+         * @description A week or a month, with the comparison days alongside.
+         */
+        ReviewView: {
+            /** Block Calibration */
+            block_calibration: number;
+            /** Continuity */
+            continuity?: number | null;
+            /** Days */
+            days: components["schemas"]["ReviewDayView"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Estimate Ratio */
+            estimate_ratio: number;
+            /** Evals */
+            evals: components["schemas"]["EvalView"][];
+            /** Growth Areas */
+            growth_areas: string[];
+            /** Patterns */
+            patterns: string[];
+            /** Prediction Bias */
+            prediction_bias?: number | null;
+            /**
+             * Predictions
+             * @default []
+             */
+            predictions: components["schemas"]["PredictionView"][];
+            /** Profile */
+            profile: components["schemas"]["ProfileView"][];
+            /** Questions */
+            questions: components["schemas"]["QuestionExampleView"][];
+            /**
+             * Reflection
+             * @default []
+             */
+            reflection: components["schemas"]["QuestionView"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Switch Min */
+            switch_min: number;
+            /**
+             * Switch Reasons
+             * @default {}
+             */
+            switch_reasons: {
+                [key: string]: number;
+            };
+            /**
+             * Week
+             * @default
+             */
+            week: string;
+            /**
+             * Weekly
+             * @default {}
+             */
+            weekly: {
+                [key: string]: components["schemas"]["AnswerView"];
+            };
+        };
+        /**
+         * RevisionView
+         * @description A change Threadline made to the living plan, on the record.
+         */
+        RevisionView: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Changes */
+            changes: string[];
+            /**
+             * Concessions
+             * @default []
+             */
+            concessions: components["schemas"]["ConcessionView"][];
+            /** Id */
+            id: string;
+            /** Latest */
+            latest: boolean;
+            /** Note */
+            note: string | null;
+            /** Placements */
+            placements: components["schemas"]["PlacementView"][];
+            /** Reason */
+            reason: string;
+            /** Reverted */
+            reverted: boolean;
+            /** Source */
+            source: string;
+        };
+        /**
+         * RiskView
+         * @description A commitment due today that may not land in time.
+         */
+        RiskView: {
+            /** Chain Bound */
+            chain_bound: boolean;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            deadline: string;
+            /**
+             * Finish High
+             * Format: date-time
+             */
+            finish_high: string;
+            /**
+             * Finish Low
+             * Format: date-time
+             */
+            finish_low: string;
+            /** Heads Up */
+            heads_up: string;
+            /** Id */
+            id: string;
+            /** Owed To */
+            owed_to: string | null;
+            /** Title */
+            title: string;
+        };
         /** SuggestionView */
         SuggestionView: {
             /** Candidate Id */
@@ -493,6 +1055,11 @@ export interface components {
             /** Accepted */
             accepted: boolean;
             active: components["schemas"]["BlockView"] | null;
+            /**
+             * Agents
+             * @default []
+             */
+            agents: components["schemas"]["AgentView"][];
             analysis: components["schemas"]["AnalysisView"];
             /** Basic */
             basic: boolean;
@@ -500,11 +1067,22 @@ export interface components {
             blocks: components["schemas"]["BlockView"][];
             /** Captures */
             captures: string[];
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["ChangeView"][];
             checkpoint: components["schemas"]["CheckpointView"] | null;
+            /**
+             * Commitments
+             * @default []
+             */
+            commitments: components["schemas"]["CommitmentView"][];
             /** Condition */
             condition: string | null;
             /** Contexts */
             contexts: components["schemas"]["ContextView"][];
+            day_forecast?: components["schemas"]["DayForecastView"] | null;
             /** Evening Answers */
             evening_answers: {
                 [key: string]: components["schemas"]["AnswerView"];
@@ -513,14 +1091,35 @@ export interface components {
             evening_question_ids: string[];
             explain_back: components["schemas"]["ExplainBackView"] | null;
             forecast: components["schemas"]["ForecastView"] | null;
+            /**
+             * Found
+             * @default []
+             */
+            found: components["schemas"]["FoundView"][];
+            /**
+             * Gates
+             * @default []
+             */
+            gates: components["schemas"]["GateView"][];
             /** Grouping Reviewed */
             grouping_reviewed: boolean;
             /** Growth Threads */
             growth_threads: string[];
             /** Intentions */
             intentions: components["schemas"]["IntentionView"][];
+            /**
+             * Later
+             * @default []
+             */
+            later: string[];
             /** Llm Configured */
             llm_configured: boolean;
+            moment?: components["schemas"]["MomentView"] | null;
+            /**
+             * Monthly Due
+             * @default false
+             */
+            monthly_due: boolean;
             /** Morning Answers */
             morning_answers: {
                 [key: string]: components["schemas"]["AnswerView"];
@@ -549,10 +1148,21 @@ export interface components {
             questions: {
                 [key: string]: components["schemas"]["QuestionView"];
             };
+            /**
+             * Queue
+             * @default []
+             */
+            queue: components["schemas"]["QueueItemView"][];
             /** Relations */
             relations: components["schemas"]["RelationView"][];
+            replan?: components["schemas"]["ReplanView"] | null;
             /** Review Note */
             review_note: string | null;
+            /**
+             * Revisions
+             * @default []
+             */
+            revisions: components["schemas"]["RevisionView"][];
             /** Status Line */
             status_line: string;
             /** Submissions */
@@ -563,6 +1173,11 @@ export interface components {
             transcripts: components["schemas"]["TranscriptView"][];
             /** Unfinished */
             unfinished: components["schemas"]["UnfinishedView"][];
+            /**
+             * Weekly Due
+             * @default false
+             */
+            weekly_due: boolean;
             /** Windows */
             windows: {
                 [key: string]: string;
@@ -682,6 +1297,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    review_api_review_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

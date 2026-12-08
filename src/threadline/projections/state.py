@@ -13,9 +13,11 @@ from datetime import date, datetime
 
 from threadline.contracts.envelope import Stored
 from threadline.domain.immutable import FrozenMap
-from threadline.projections import day, threads
+from threadline.projections import day, labels, threads, work
 from threadline.projections.day import Day, Evidence, Objective
+from threadline.projections.labels import Labels
 from threadline.projections.threads import Focus, Session, Thread
+from threadline.projections.work import Work
 
 _EMPTY: FrozenMap = FrozenMap()
 
@@ -31,7 +33,15 @@ class State:
     days: FrozenMap[date, Day] = _EMPTY
     objectives: FrozenMap[str, Objective] = _EMPTY
     growth_threads: frozenset[str] = frozenset()
+    growth_declined: frozenset[str] = frozenset()  # you turned growth mode off here: the fast check stays out
+    growth_until: FrozenMap[str, datetime] = _EMPTY  # thread -> the agreed reveal, when growth mode is time-boxed
+    # Each time friction held a prompt and you let it wait (no switch): trust,
+    # which the reassurance fades with.
+    trusted_holds: tuple[datetime, ...] = ()
     evidence: Evidence = Evidence()
+    work: Work = Work()  # agent sessions' needs, discovered work, proposed changes
+    labels: Labels = Labels()  # your labels on Threadline's judgments, and your profile
+    prompt_trail: tuple[tuple[datetime, str], ...] = ()  # (when, thread) of recent prompts, by time
     criteria: tuple[str, str] | None = None  # (sha256, path) once registered
 
 
@@ -43,6 +53,8 @@ def fold(state: State, stored: Stored) -> State:
     state = replace(state, last_seq=stored.seq, now=now, events_by_type=counts)
     state = threads.reduce(state, stored)
     state = day.reduce(state, stored)
+    state = work.reduce(state, stored)
+    state = labels.reduce(state, stored)
     return state
 
 

@@ -331,7 +331,7 @@ class DayPlanner:
     """
 
     name = "day_planner"
-    prompt = "v2"
+    prompt = "v3"
     output = PlannerOutput
     needs_llm = False
     research = True
@@ -346,6 +346,7 @@ class DayPlanner:
             "unrelated": data.get("unrelated", []),
             "projects": projects,
             "rules": data.get("rules", {}),
+            "growth_areas": data.get("growth_areas", []),
         }
         return LLMRequest(
             role="analyzer",
@@ -374,7 +375,7 @@ class DayPlanner:
 
 class PlanProposer:
     name = "plan_proposer"
-    prompt = "v1"
+    prompt = "v2"
     output = PlanOutput
     needs_llm = False
 
@@ -394,7 +395,13 @@ class PlanProposer:
                 kind="carryover",
                 target_id=o["id"],
                 text=f"Also continue: {o['title']}",
-                why=o.get("resume_note") or "unfinished from an earlier day",
+                why=(
+                    f"owed to someone; {o.get('resume_note') or 'unfinished'}"
+                    if o.get("commitment")
+                    else f"put off {o['deferred']} times: do it first today, or let it go"
+                    if (o.get("deferred") or 0) >= 2
+                    else o.get("resume_note") or "unfinished from an earlier day"
+                ),
             )
             for o in data.get("unmentioned_unfinished", [])[:3]
         ]
@@ -436,7 +443,7 @@ class BlockExercise:
 
 class ExplainBackGrader:
     name = "explain_back_grader"
-    prompt = "v1"
+    prompt = "v2"
     output = GradeOutput
     needs_llm = True  # no fallback: blind grading waits until credentials exist
 
@@ -462,7 +469,28 @@ class ExplainBackGrader:
             reference=output.reference,
             missing=output.missing,
             score=output.score,
+            missing_faculty=output.missing_faculty,
         )
 
 
-ANALYZERS = {a.name: a for a in (IntentParser(), DayPlanner(), PlanProposer(), BlockExercise(), ExplainBackGrader())}
+from threadline.analyzers.captures import CaptureReader  # noqa: E402
+from threadline.analyzers.engagement import EngagementPlanner  # noqa: E402
+from threadline.analyzers.opportunity import OpportunityReader  # noqa: E402
+from threadline.analyzers.questions import QuestionJudge  # noqa: E402
+from threadline.analyzers.turns import TurnReader  # noqa: E402
+
+ANALYZERS = {
+    a.name: a
+    for a in (
+        IntentParser(),
+        DayPlanner(),
+        PlanProposer(),
+        BlockExercise(),
+        ExplainBackGrader(),
+        TurnReader(),
+        CaptureReader(),
+        QuestionJudge(),
+        OpportunityReader(),
+        EngagementPlanner(),
+    )
+}

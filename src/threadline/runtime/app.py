@@ -24,12 +24,19 @@ from threadline.contracts.identity import derived_id, runtime_key, tick_key
 from threadline.contracts.views import TodayView
 from threadline.deciders.analysis_requests import AnalysisRequests
 from threadline.deciders.block_planner import BlockPlanner
+from threadline.deciders.captures import CaptureReconciler, CaptureRequests
 from threadline.deciders.day_condition import DayCondition
 from threadline.deciders.day_rules import Bank, BlockClock, Carryover, ReflectionScheduler
+from threadline.deciders.engagement import EngagementReconciler
 from threadline.deciders.forecaster import Forecaster
+from threadline.deciders.gate import InterruptGate
+from threadline.deciders.opportunity import OpportunityReconciler, OpportunityRequests
+from threadline.deciders.personal import ProfileProposer, QuestionRequests
 from threadline.deciders.prompt_policy import PromptPolicy, SessionTexts
 from threadline.deciders.reconciler import Reconciler
+from threadline.deciders.replanner import Replanner
 from threadline.deciders.rules import DayRules
+from threadline.deciders.turns import TurnReconciler, TurnRequests
 from threadline.domain.time import minute_floor, workday
 from threadline.llm.client import ClaudeClient
 from threadline.llm.projects import discover
@@ -71,12 +78,23 @@ def build_registry(settings: RuntimeSettings) -> Registry:
             DayCondition(rules),
             AnalysisRequests(),
             Reconciler(),
+            TurnRequests(),
+            TurnReconciler(),
+            OpportunityRequests(),
+            OpportunityReconciler(),
+            CaptureRequests(rules),
+            CaptureReconciler(rules),
             Forecaster(rules),
             BlockPlanner(rules),
+            InterruptGate(rules),  # before the replanner: its own decision folds before the forecast it triggers
+            Replanner(rules),
+            EngagementReconciler(rules),
             PromptPolicy(session_texts()),
             BlockClock(rules),
             ReflectionScheduler(bank),
             Carryover(),
+            QuestionRequests(),
+            ProfileProposer(),
         ]
     )
 
@@ -122,7 +140,7 @@ class Service:
 
     # --- hooks ---------------------------------------------------------------
     def handle_hook(self, harness: str, body: dict[str, Any], channel: Channel = Channel.LIVE) -> dict[str, Any] | None:
-        if harness != "claude-code":
+        if harness not in ("claude-code", "codex"):
             return None
         events = normalize(body, self.ctx, channel)
         out = self.reactor.ingest(events)
@@ -159,6 +177,9 @@ class Service:
             llm_configured=self.client.available(),
             status_line=session.status_line(state, wd, self._clock()),
         )
+
+    def review(self, days: int = 7) -> Any:
+        return views.review(self.reactor.state, self.workday(), max(1, min(92, days)))
 
     # --- system facts ----------------------------------------------------------
     def _fact(self, payload: Any, key: str, at: datetime | None = None) -> Event:
@@ -273,6 +294,10 @@ async def serve(paths: Paths, settings: RuntimeSettings | None = None, *, ui_por
         service.started(replayed, done)
         service.jobs.resume()  # type: ignore[attr-defined]
         service.write_status()
+        if os.environ.get("THREADLINE_PUSH", "on") != "off":
+            from threadline.surfaces.push import Pusher
+
+            service.reactor.after_commit.append(Pusher(paths.run / "push.log"))
         paths.socket.unlink(missing_ok=True)
         servers = [
             uvicorn.Server(

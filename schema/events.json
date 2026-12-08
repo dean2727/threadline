@@ -40,6 +40,18 @@
         "default": null,
         "title": "Config Dir"
       },
+      "decision_cue": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Decision Cue"
+      },
       "harness": {
         "enum": [
           "claude_code",
@@ -538,6 +550,79 @@
     "title": "CaptureAdded",
     "type": "object"
   },
+  "capture.read@v1": {
+    "$defs": {
+      "CaptureOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "commitment": {
+            "description": "True only if someone else depends on the person delivering something by a time",
+            "title": "Commitment",
+            "type": "boolean"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When it is due, as local time HH:MM today, or YYYY-MM-DD HH:MM; null if unstated",
+            "title": "Deadline"
+          },
+          "minutes": {
+            "default": 30,
+            "description": "Minutes of the person's own attention it needs",
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "owed_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Who depends on it, by name as written",
+            "title": "Owed To"
+          },
+          "title": {
+            "default": "",
+            "description": "What is owed, as an imperative of at most eight words",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "commitment"
+        ],
+        "title": "CaptureOutput",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "reading": {
+        "$ref": "#/$defs/CaptureOutput"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "reading"
+    ],
+    "title": "CaptureRead",
+    "type": "object"
+  },
   "carryover.applied@v1": {
     "additionalProperties": false,
     "properties": {
@@ -596,6 +681,116 @@
       "decision"
     ],
     "title": "CarryoverDecided",
+    "type": "object"
+  },
+  "change.accepted@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "proposal_id"
+    ],
+    "title": "ChangeAccepted",
+    "type": "object"
+  },
+  "change.dismissed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "proposal_id"
+    ],
+    "title": "ChangeDismissed",
+    "type": "object"
+  },
+  "change.proposed@v1": {
+    "additionalProperties": false,
+    "description": "A change to one of your intentions. It waits for you.",
+    "properties": {
+      "candidate_id": {
+        "title": "Candidate Id",
+        "type": "string"
+      },
+      "field": {
+        "enum": [
+          "scope",
+          "done_when",
+          "estimate"
+        ],
+        "title": "Field",
+        "type": "string"
+      },
+      "minutes": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Minutes"
+      },
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      },
+      "proposed": {
+        "title": "Proposed",
+        "type": "string"
+      },
+      "thread_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Thread Id"
+      },
+      "why": {
+        "title": "Why",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "proposal_id",
+      "candidate_id",
+      "field",
+      "proposed",
+      "why"
+    ],
+    "title": "ChangeProposed",
     "type": "object"
   },
   "checkpoint.completed@v1": {
@@ -713,6 +908,145 @@
       "minute"
     ],
     "title": "ClockTicked",
+    "type": "object"
+  },
+  "commitment.confirmed@v1": {
+    "additionalProperties": false,
+    "description": "Yours: a commitment, joining today's plan. Fields you corrected override the reading.",
+    "properties": {
+      "deadline": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Deadline"
+      },
+      "minutes": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Minutes"
+      },
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      },
+      "title": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Title"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "proposal_id"
+    ],
+    "title": "CommitmentConfirmed",
+    "type": "object"
+  },
+  "commitment.dismissed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "proposal_id"
+    ],
+    "title": "CommitmentDismissed",
+    "type": "object"
+  },
+  "commitment.proposed@v1": {
+    "additionalProperties": false,
+    "description": "A commitment read from something you captured. Becomes one when you confirm it.",
+    "properties": {
+      "capture": {
+        "title": "Capture",
+        "type": "string"
+      },
+      "deadline": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Deadline"
+      },
+      "minutes": {
+        "default": 30,
+        "title": "Minutes",
+        "type": "integer"
+      },
+      "owed_to": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Owed To"
+      },
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "proposal_id",
+      "capture",
+      "title"
+    ],
+    "title": "CommitmentProposed",
     "type": "object"
   },
   "context.set@v1": {
@@ -854,6 +1188,136 @@
     "title": "DayConditionAssigned",
     "type": "object"
   },
+  "day.forecast@v1": {
+    "$defs": {
+      "CommitmentRisk": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "chain_min": {
+            "title": "Chain Min",
+            "type": "integer"
+          },
+          "deadline": {
+            "format": "date-time",
+            "title": "Deadline",
+            "type": "string"
+          },
+          "finish_high": {
+            "format": "date-time",
+            "title": "Finish High",
+            "type": "string"
+          },
+          "finish_low": {
+            "format": "date-time",
+            "title": "Finish Low",
+            "type": "string"
+          },
+          "heads_up": {
+            "title": "Heads Up",
+            "type": "string"
+          },
+          "owed_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owed To"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "title",
+          "owed_to",
+          "deadline",
+          "finish_low",
+          "finish_high",
+          "chain_min",
+          "heads_up"
+        ],
+        "title": "CommitmentRisk",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "Whether the rest of the day still fits. Recomputed as the day moves;\nlogged when its verdict or range changes.",
+    "properties": {
+      "bottleneck": {
+        "default": "none",
+        "enum": [
+          "none",
+          "time",
+          "chain"
+        ],
+        "title": "Bottleneck",
+        "type": "string"
+      },
+      "calibration": {
+        "default": 1.0,
+        "title": "Calibration",
+        "type": "number"
+      },
+      "left_min": {
+        "title": "Left Min",
+        "type": "integer"
+      },
+      "need_high": {
+        "title": "Need High",
+        "type": "integer"
+      },
+      "need_low": {
+        "title": "Need Low",
+        "type": "integer"
+      },
+      "risks": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/CommitmentRisk"
+        },
+        "title": "Risks",
+        "type": "array"
+      },
+      "status": {
+        "enum": [
+          "on_track",
+          "at_risk",
+          "over"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "switch_min": {
+        "default": 5,
+        "title": "Switch Min",
+        "type": "integer"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "left_min",
+      "need_low",
+      "need_high",
+      "status"
+    ],
+    "title": "DayForecast",
+    "type": "object"
+  },
   "day.planned@v1": {
     "$defs": {
       "PlannedBlockOut": {
@@ -942,6 +1406,34 @@
             "title": "Confidence",
             "type": "string"
           },
+          "develops": {
+            "anyOf": [
+              {
+                "enum": [
+                  "weighing trade-offs",
+                  "system design",
+                  "reading code critically",
+                  "debugging and diagnosis",
+                  "data modelling",
+                  "testing and verification",
+                  "performance reasoning",
+                  "security reasoning",
+                  "statistical reasoning",
+                  "product judgment",
+                  "learning a new concept",
+                  "explaining and writing",
+                  "framing questions"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The faculty doing this well exercises most, or null",
+            "title": "Develops"
+          },
           "done_when": {
             "default": [],
             "description": "What done means: at most three conditions someone could check, each under 16 words. Do not repeat a check the intention already has",
@@ -950,6 +1442,25 @@
             },
             "title": "Done When",
             "type": "array"
+          },
+          "growth_minutes": {
+            "default": 0,
+            "description": "Extra minutes if the person reasons the key decisions through themselves first (growth mode). 0 for routine work",
+            "title": "Growth Minutes",
+            "type": "integer"
+          },
+          "growth_why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When growth_minutes is above 0: the decision worth owning, in under 15 words",
+            "title": "Growth Why"
           },
           "id": {
             "description": "The intention's ID, copied from the input",
@@ -1008,6 +1519,27 @@
             "default": null,
             "description": "The project from the input this work happens in, by its name. Null if none fits",
             "title": "Project"
+          },
+          "thinking": {
+            "anyOf": [
+              {
+                "enum": [
+                  "directing",
+                  "design",
+                  "investigation",
+                  "learning",
+                  "review",
+                  "communication"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "directing: steering agents through known work; design: shaping a solution with trade-offs; investigation: finding out why; learning: understanding something new; review: judging work done; communication: writing or talking to people",
+            "title": "Thinking"
           },
           "title": {
             "anyOf": [
@@ -1117,6 +1649,221 @@
     "title": "DeciderFailed",
     "type": "object"
   },
+  "engagement.planned@v1": {
+    "$defs": {
+      "EngagementBlockOut": {
+        "additionalProperties": false,
+        "properties": {
+          "engagement": {
+            "description": "The kind of thinking this block asks for, in under twelve words",
+            "title": "Engagement",
+            "type": "string"
+          },
+          "items": {
+            "description": "What is worked here, in order",
+            "items": {
+              "$ref": "#/$defs/EngagementItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "deep",
+              "batch",
+              "development"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "description": "At most six words naming the intellectual context",
+            "title": "Title",
+            "type": "string"
+          },
+          "while_agents": {
+            "default": [],
+            "description": "Up to three things to study or think through while agents work in this block",
+            "items": {
+              "type": "string"
+            },
+            "title": "While Agents",
+            "type": "array"
+          },
+          "why": {
+            "description": "Why these belong together, in under twenty words",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "engagement",
+          "items",
+          "why"
+        ],
+        "title": "EngagementBlockOut",
+        "type": "object"
+      },
+      "EngagementItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "An intention ID or a demand ID, copied from the input",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "description": "growth: the person reasons it through before seeing the agent's answer",
+            "enum": [
+              "efficient",
+              "growth"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mode"
+        ],
+        "title": "EngagementItemOut",
+        "type": "object"
+      },
+      "EngagementOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/$defs/EngagementBlockOut"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "One sentence about the shape of the rest of the day, or null",
+            "title": "Note"
+          },
+          "placements": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/PlacementOut"
+            },
+            "title": "Placements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "blocks"
+        ],
+        "title": "EngagementOutput",
+        "type": "object"
+      },
+      "PlacementOut": {
+        "additionalProperties": false,
+        "properties": {
+          "changes_feasibility": {
+            "description": "True when it makes the rest of the day not fit",
+            "title": "Changes Feasibility",
+            "type": "boolean"
+          },
+          "engagement": {
+            "description": "What kind of engagement it needs, in under ten words",
+            "title": "Engagement",
+            "type": "string"
+          },
+          "id": {
+            "description": "A demand ID from new_demands",
+            "title": "Id",
+            "type": "string"
+          },
+          "joins": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The title of the block it joins, or null",
+            "title": "Joins"
+          },
+          "overlaps_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The agent window it fits in, by thread, when it can be done while an agent works",
+            "title": "Overlaps Agent"
+          },
+          "shorten_current": {
+            "description": "True only when it serves a commitment or closing window that can't wait for the current block",
+            "title": "Shorten Current",
+            "type": "boolean"
+          },
+          "why": {
+            "description": "In under twenty words",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "engagement",
+          "changes_feasibility",
+          "shorten_current",
+          "why"
+        ],
+        "title": "PlacementOut",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "basic": {
+        "default": false,
+        "title": "Basic",
+        "type": "boolean"
+      },
+      "plan": {
+        "$ref": "#/$defs/EngagementOutput"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "workday",
+      "plan"
+    ],
+    "title": "EngagementPlanned",
+    "type": "object"
+  },
   "evening.started@v1": {
     "additionalProperties": false,
     "properties": {
@@ -1169,6 +1916,18 @@
         },
         "title": "Missing",
         "type": "array"
+      },
+      "missing_faculty": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Missing Faculty"
       },
       "reference": {
         "title": "Reference",
@@ -1306,6 +2065,83 @@
       "needs_choice"
     ],
     "title": "ForecastComputed",
+    "type": "object"
+  },
+  "gate.acknowledged@v1": {
+    "additionalProperties": false,
+    "description": "You saw what the gate raised, and acted or chose not to.",
+    "properties": {
+      "gate_id": {
+        "title": "Gate Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "gate_id"
+    ],
+    "title": "GateAcknowledged",
+    "type": "object"
+  },
+  "gate.decided@v1": {
+    "additionalProperties": false,
+    "description": "The only way into the active block. Step 1 interrupts now: a commitment\nor closing window can't wait for the checkpoint. Step 2 asks you to wrap\nup at your next breakpoint. Step 3, waiting, is the default and leaves no\nevent. Every push traces to one of these.",
+    "properties": {
+      "block_id": {
+        "title": "Block Id",
+        "type": "string"
+      },
+      "gate_id": {
+        "title": "Gate Id",
+        "type": "string"
+      },
+      "reason": {
+        "title": "Reason",
+        "type": "string"
+      },
+      "start_by": {
+        "format": "date-time",
+        "title": "Start By",
+        "type": "string"
+      },
+      "step": {
+        "enum": [
+          "interrupt",
+          "wrap_up"
+        ],
+        "title": "Step",
+        "type": "string"
+      },
+      "subject_id": {
+        "title": "Subject Id",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "gate_id",
+      "block_id",
+      "step",
+      "subject_id",
+      "title",
+      "reason",
+      "start_by"
+    ],
+    "title": "GateDecided",
     "type": "object"
   },
   "graph.proposed@v2": {
@@ -1570,6 +2406,18 @@
             "title": "Confidence",
             "type": "string"
           },
+          "develops": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Develops"
+          },
           "est_min": {
             "anyOf": [
               {
@@ -1586,6 +2434,23 @@
             "default": "",
             "title": "Est Why",
             "type": "string"
+          },
+          "growth_minutes": {
+            "default": 0,
+            "title": "Growth Minutes",
+            "type": "integer"
+          },
+          "growth_why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Growth Why"
           },
           "involves": {
             "default": [],
@@ -1619,6 +2484,18 @@
             ],
             "default": null,
             "title": "Project"
+          },
+          "thinking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Thinking"
           }
         },
         "required": [
@@ -2352,6 +3229,31 @@
     "title": "IntentParsed",
     "type": "object"
   },
+  "judgment.rated@v1": {
+    "additionalProperties": false,
+    "description": "Your label on one grade of the question judge: fair or not.",
+    "properties": {
+      "agree": {
+        "title": "Agree",
+        "type": "boolean"
+      },
+      "n": {
+        "title": "N",
+        "type": "integer"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "n",
+      "agree"
+    ],
+    "title": "JudgmentRated",
+    "type": "object"
+  },
   "link.rejected@v1": {
     "additionalProperties": false,
     "properties": {
@@ -2431,6 +3333,371 @@
       "objective_id"
     ],
     "title": "ObjectiveCompleted",
+    "type": "object"
+  },
+  "opportunity.assessed@v1": {
+    "additionalProperties": false,
+    "description": "What responding to a turn could do for the person's thinking (A7).",
+    "properties": {
+      "better_question": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Better Question"
+      },
+      "concept": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Concept"
+      },
+      "faculty": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Faculty"
+      },
+      "gap_question": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Gap Question"
+      },
+      "growth_area": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Growth Area"
+      },
+      "growth_minutes": {
+        "default": 0,
+        "title": "Growth Minutes",
+        "type": "integer"
+      },
+      "mode": {
+        "default": "efficient",
+        "enum": [
+          "efficient",
+          "growth"
+        ],
+        "title": "Mode",
+        "type": "string"
+      },
+      "position_question": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Position Question"
+      },
+      "primer": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Primer"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "thread_id": {
+        "title": "Thread Id",
+        "type": "string"
+      },
+      "turn_at": {
+        "format": "date-time",
+        "title": "Turn At",
+        "type": "string"
+      },
+      "value": {
+        "enum": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Value",
+        "type": "string"
+      },
+      "while_agent": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "While Agent"
+      },
+      "while_agent_minutes": {
+        "default": 0,
+        "title": "While Agent Minutes",
+        "type": "integer"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "session_id",
+      "thread_id",
+      "request_id",
+      "turn_at",
+      "value"
+    ],
+    "title": "OpportunityAssessed",
+    "type": "object"
+  },
+  "opportunity.rated@v1": {
+    "additionalProperties": false,
+    "description": "Your label on a turn reading: was it worth reasoning through first?",
+    "properties": {
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "worth": {
+        "title": "Worth",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "session_id",
+      "request_id",
+      "worth"
+    ],
+    "title": "OpportunityRated",
+    "type": "object"
+  },
+  "opportunity.read@v1": {
+    "$defs": {
+      "OpportunityOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "better_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What would make their next prompt to the agent sharper, in one sentence",
+            "title": "Better Question"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The specific concept or technique worth understanding here, in under eight words",
+            "title": "Concept"
+          },
+          "faculty": {
+            "anyOf": [
+              {
+                "enum": [
+                  "weighing trade-offs",
+                  "system design",
+                  "reading code critically",
+                  "debugging and diagnosis",
+                  "data modelling",
+                  "testing and verification",
+                  "performance reasoning",
+                  "security reasoning",
+                  "statistical reasoning",
+                  "product judgment",
+                  "learning a new concept",
+                  "explaining and writing",
+                  "framing questions"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The one faculty responding well exercises most",
+            "title": "Faculty"
+          },
+          "gap_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A question the person could ask themselves to check their understanding: never a diagnosis",
+            "title": "Gap Question"
+          },
+          "growth_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Which of the person's growth areas this touches, copied exactly, or null",
+            "title": "Growth Area"
+          },
+          "growth_minutes": {
+            "default": 0,
+            "description": "Extra minutes of the person's attention that reasoning it through first takes",
+            "title": "Growth Minutes",
+            "type": "integer"
+          },
+          "position_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A question to reason through before reading the agent's conclusion, or null",
+            "title": "Position Question"
+          },
+          "primer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What to understand first, taught in two to four plain sentences, concrete to this turn. Required when the demand is understand_first or gap",
+            "title": "Primer"
+          },
+          "value": {
+            "description": "How much responding well would develop the person's own thinking. Few are high",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Value",
+            "type": "string"
+          },
+          "while_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Something to study or think through while the agent works, in the same context, as an imperative of at most twelve words",
+            "title": "While Agent"
+          },
+          "while_agent_minutes": {
+            "default": 0,
+            "description": "Minutes that takes",
+            "title": "While Agent Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "OpportunityOutput",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "reading": {
+        "$ref": "#/$defs/OpportunityOutput"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "session_id",
+      "reading"
+    ],
+    "title": "OpportunityRead",
     "type": "object"
   },
   "plan.accepted@v1": {
@@ -2594,12 +3861,33 @@
             "default": null,
             "title": "Context"
           },
+          "demands": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Demands",
+            "type": "array"
+          },
+          "engagement": {
+            "default": "",
+            "title": "Engagement",
+            "type": "string"
+          },
           "growth": {
             "default": [],
             "items": {
               "type": "string"
             },
             "title": "Growth",
+            "type": "array"
+          },
+          "growth_items": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Growth Items",
             "type": "array"
           },
           "kind": {
@@ -2648,6 +3936,14 @@
             "default": "",
             "title": "Why",
             "type": "string"
+          },
+          "windows": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Windows",
+            "type": "array"
           }
         },
         "required": [
@@ -2730,6 +4026,76 @@
     "title": "PlanningRequested",
     "type": "object"
   },
+  "profile.accepted@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "proposal_id"
+    ],
+    "title": "ProfileAccepted",
+    "type": "object"
+  },
+  "profile.dismissed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "proposal_id"
+    ],
+    "title": "ProfileDismissed",
+    "type": "object"
+  },
+  "profile.proposed@v1": {
+    "additionalProperties": false,
+    "description": "Something your record suggests about you, raised as a question. It\njoins your profile only if you accept it.",
+    "properties": {
+      "area": {
+        "title": "Area",
+        "type": "string"
+      },
+      "evidence": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Evidence",
+        "type": "array"
+      },
+      "kind": {
+        "enum": [
+          "growth_area",
+          "question"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "proposal_id": {
+        "title": "Proposal Id",
+        "type": "string"
+      },
+      "text": {
+        "title": "Text",
+        "type": "string"
+      }
+    },
+    "required": [
+      "proposal_id",
+      "kind",
+      "area",
+      "text"
+    ],
+    "title": "ProfileProposed",
+    "type": "object"
+  },
   "prompt_policy.evaluated@v1": {
     "additionalProperties": false,
     "properties": {
@@ -2764,13 +4130,19 @@
         "default": null,
         "title": "Context"
       },
+      "early_reveal": {
+        "default": false,
+        "title": "Early Reveal",
+        "type": "boolean"
+      },
       "growth": {
         "enum": [
           "none",
           "on",
           "continue",
           "reveal",
-          "off"
+          "off",
+          "fast"
         ],
         "title": "Growth",
         "type": "string"
@@ -2802,6 +4174,19 @@
         ],
         "default": null,
         "title": "Reason"
+      },
+      "reveal_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Reveal At"
       },
       "text_hash": {
         "anyOf": [
@@ -2856,6 +4241,97 @@
     "title": "ProtectionChosen",
     "type": "object"
   },
+  "questions.judged@v1": {
+    "$defs": {
+      "QuestionGrade": {
+        "additionalProperties": false,
+        "properties": {
+          "n": {
+            "description": "The number of the prompt, as given",
+            "title": "N",
+            "type": "integer"
+          },
+          "quote": {
+            "description": "The prompt's first words, at most ten, verbatim",
+            "title": "Quote",
+            "type": "string"
+          },
+          "score": {
+            "description": "1 hands the problem over, 2 asks for an answer, 3 brings their own view or constraints, 4 frames a testable hypothesis or a trade-off",
+            "maximum": 4,
+            "minimum": 1,
+            "title": "Score",
+            "type": "integer"
+          },
+          "sharper": {
+            "default": "",
+            "description": "The same question asked better, in their voice, or empty if it's a 4",
+            "title": "Sharper",
+            "type": "string"
+          },
+          "strength": {
+            "default": "",
+            "description": "What the question does well, in at most twelve words, or empty",
+            "title": "Strength",
+            "type": "string"
+          }
+        },
+        "required": [
+          "n",
+          "quote",
+          "score"
+        ],
+        "title": "QuestionGrade",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "grades": {
+        "items": {
+          "$ref": "#/$defs/QuestionGrade"
+        },
+        "title": "Grades",
+        "type": "array"
+      },
+      "pattern": {
+        "title": "Pattern",
+        "type": "string"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "workday",
+      "grades",
+      "pattern"
+    ],
+    "title": "QuestionsJudged",
+    "type": "object"
+  },
+  "queue.cleared@v1": {
+    "additionalProperties": false,
+    "description": "You handled what a session needed without prompting it.",
+    "properties": {
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "session_id"
+    ],
+    "title": "QueueCleared",
+    "type": "object"
+  },
   "reflection.answered@v1": {
     "additionalProperties": false,
     "description": "Stored as given. Any LLM reading of it is a separate interpretation.",
@@ -2866,7 +4342,8 @@
           "daily",
           "morning",
           "moment",
-          "weekly"
+          "weekly",
+          "monthly"
         ],
         "title": "Cadence",
         "type": "string"
@@ -2953,7 +4430,8 @@
           "daily",
           "morning",
           "moment",
-          "weekly"
+          "weekly",
+          "monthly"
         ],
         "title": "Cadence",
         "type": "string"
@@ -3035,6 +4513,403 @@
     "title": "RelationRejected",
     "type": "object"
   },
+  "replan.accepted@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "replan_id": {
+        "title": "Replan Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "replan_id"
+    ],
+    "title": "ReplanAccepted",
+    "type": "object"
+  },
+  "replan.dismissed@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "replan_id": {
+        "title": "Replan Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "replan_id"
+    ],
+    "title": "ReplanDismissed",
+    "type": "object"
+  },
+  "replan.proposed@v1": {
+    "$defs": {
+      "Block": {
+        "additionalProperties": false,
+        "properties": {
+          "agents_blocked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Agents Blocked",
+            "type": "array"
+          },
+          "agents_finished": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Agents Finished",
+            "type": "array"
+          },
+          "block_id": {
+            "title": "Block Id",
+            "type": "string"
+          },
+          "concurrent": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Concurrent",
+            "type": "array"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
+          },
+          "demands": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Demands",
+            "type": "array"
+          },
+          "engagement": {
+            "default": "",
+            "title": "Engagement",
+            "type": "string"
+          },
+          "growth": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Growth",
+            "type": "array"
+          },
+          "growth_items": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Growth Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "dispatch",
+              "deep",
+              "batch",
+              "development"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "objective_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Objective Ids",
+            "type": "array"
+          },
+          "threads": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Threads",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          },
+          "windows": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "block_id",
+          "kind",
+          "title",
+          "minutes"
+        ],
+        "title": "Block",
+        "type": "object"
+      },
+      "Concession": {
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "title": "Item",
+            "type": "string"
+          },
+          "rung": {
+            "title": "Rung",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rung",
+          "item",
+          "text"
+        ],
+        "title": "Concession",
+        "type": "object"
+      },
+      "Placement": {
+        "additionalProperties": false,
+        "description": "How one new demand was fitted into the day: the six questions.",
+        "properties": {
+          "changes_feasibility": {
+            "title": "Changes Feasibility",
+            "type": "boolean"
+          },
+          "demand_id": {
+            "title": "Demand Id",
+            "type": "string"
+          },
+          "engagement": {
+            "title": "Engagement",
+            "type": "string"
+          },
+          "joins": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joins"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "overlaps_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlaps Agent"
+          },
+          "shorten_current": {
+            "title": "Shorten Current",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "demand_id",
+          "title",
+          "engagement",
+          "minutes",
+          "joins",
+          "overlaps_agent",
+          "changes_feasibility",
+          "shorten_current",
+          "why"
+        ],
+        "title": "Placement",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "The rest of the day, planned again. Waits for you: your accepted plan\nstands until you take this one.",
+    "properties": {
+      "applied": {
+        "default": false,
+        "title": "Applied",
+        "type": "boolean"
+      },
+      "based_on": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Based On"
+      },
+      "blocks": {
+        "items": {
+          "$ref": "#/$defs/Block"
+        },
+        "title": "Blocks",
+        "type": "array"
+      },
+      "changes": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Changes",
+        "type": "array"
+      },
+      "concessions": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Concession"
+        },
+        "title": "Concessions",
+        "type": "array"
+      },
+      "deferred": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Deferred",
+        "type": "array"
+      },
+      "note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Note"
+      },
+      "placements": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/Placement"
+        },
+        "title": "Placements",
+        "type": "array"
+      },
+      "reason": {
+        "title": "Reason",
+        "type": "string"
+      },
+      "replan_id": {
+        "title": "Replan Id",
+        "type": "string"
+      },
+      "source": {
+        "default": "rules",
+        "enum": [
+          "rules",
+          "engagement"
+        ],
+        "title": "Source",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "replan_id",
+      "reason",
+      "blocks"
+    ],
+    "title": "ReplanProposed",
+    "type": "object"
+  },
+  "replan.reverted@v1": {
+    "additionalProperties": false,
+    "description": "You put back the plan an applied revision replaced. Rejecting a\nrecommendation: the same revision is not applied again.",
+    "properties": {
+      "replan_id": {
+        "title": "Replan Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "replan_id"
+    ],
+    "title": "ReplanReverted",
+    "type": "object"
+  },
   "result.set_aside@v1": {
     "additionalProperties": false,
     "description": "Kept as evidence, but not applied: it read a revision that has since changed.",
@@ -3093,6 +4968,676 @@
       "suggestion_id"
     ],
     "title": "SuggestionDismissed",
+    "type": "object"
+  },
+  "turn.assessed@v1": {
+    "additionalProperties": false,
+    "description": "What an agent's latest turn needs from you. Feeds the attention queue.",
+    "properties": {
+      "agent_minutes": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Agent Minutes"
+      },
+      "agent_waiting": {
+        "default": false,
+        "title": "Agent Waiting",
+        "type": "boolean"
+      },
+      "artifacts": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Artifacts",
+        "type": "array"
+      },
+      "ask": {
+        "title": "Ask",
+        "type": "string"
+      },
+      "consequential": {
+        "default": false,
+        "title": "Consequential",
+        "type": "boolean"
+      },
+      "context": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Context"
+      },
+      "demand": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Demand"
+      },
+      "effort": {
+        "enum": [
+          "low",
+          "high"
+        ],
+        "title": "Effort",
+        "type": "string"
+      },
+      "faculties": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Faculties",
+        "type": "array"
+      },
+      "knowledge": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Knowledge"
+      },
+      "minutes": {
+        "title": "Minutes",
+        "type": "integer"
+      },
+      "mode": {
+        "default": "efficient",
+        "enum": [
+          "efficient",
+          "growth"
+        ],
+        "title": "Mode",
+        "type": "string"
+      },
+      "needs": {
+        "title": "Needs",
+        "type": "string"
+      },
+      "question": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Question"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "serves": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Serves"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "summary": {
+        "default": "",
+        "title": "Summary",
+        "type": "string"
+      },
+      "thread_id": {
+        "title": "Thread Id",
+        "type": "string"
+      },
+      "turn_at": {
+        "format": "date-time",
+        "title": "Turn At",
+        "type": "string"
+      },
+      "urgency": {
+        "default": "normal",
+        "enum": [
+          "low",
+          "normal",
+          "high"
+        ],
+        "title": "Urgency",
+        "type": "string"
+      },
+      "value": {
+        "default": "none",
+        "enum": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Value",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "session_id",
+      "thread_id",
+      "request_id",
+      "turn_at",
+      "needs",
+      "ask",
+      "minutes",
+      "effort"
+    ],
+    "title": "TurnAssessed",
+    "type": "object"
+  },
+  "turn.read@v1": {
+    "$defs": {
+      "ChangeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "description": "scope: it covers more or different work; done_when: what counts as finished changes; estimate: it will take clearly longer or shorter than planned",
+            "enum": [
+              "scope",
+              "done_when",
+              "estimate"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "intention_id": {
+            "description": "ID of the person's intention this would change",
+            "title": "Intention Id",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "For estimate: the new total minutes of attention",
+            "title": "Minutes"
+          },
+          "proposed": {
+            "description": "The change, stated as it would read, in one sentence",
+            "title": "Proposed",
+            "type": "string"
+          },
+          "why": {
+            "description": "One short clause: the evidence in the turn",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intention_id",
+          "field",
+          "proposed",
+          "why"
+        ],
+        "title": "ChangeOut",
+        "type": "object"
+      },
+      "FoundOut": {
+        "additionalProperties": false,
+        "properties": {
+          "demand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "approve",
+                  "review",
+                  "position",
+                  "understand_first",
+                  "tradeoff",
+                  "gap",
+                  "external"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What it will demand of the person. none: nothing for the person to do. approve: a routine go-ahead. review: check a result. position: a call where the person should form their own view before seeing the agent's. understand_first: an unfamiliar concept must be understood before they can respond well. tradeoff: weigh architectural or design trade-offs with lasting consequences. gap: the reply exposes something the person may not know they don't understand. external: someone outside the session must be contacted or waited on",
+            "title": "Demand"
+          },
+          "kind": {
+            "description": "decision: a call only they can make; understand: something they must understand before the work can go well; dependency: something that must happen first; risk: a problem they should look at; follow_up: a later step the agent recommends; task: anything else (legacy)",
+            "enum": [
+              "task",
+              "decision",
+              "understand",
+              "dependency",
+              "risk",
+              "follow_up"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "default": 15,
+            "description": "Minutes of the person's attention it needs, not the agent's time",
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The new piece of human work, as an imperative of at most eight words",
+            "title": "Title",
+            "type": "string"
+          },
+          "under": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "ID of the person's intention for today this belongs under, or null if none fits",
+            "title": "Under"
+          },
+          "why": {
+            "description": "One short clause: what in the turn surfaced it",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "kind",
+          "why"
+        ],
+        "title": "FoundOut",
+        "type": "object"
+      },
+      "TurnOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Minutes the agent will likely work once the person answers, or null if unknown",
+            "title": "Agent Minutes"
+          },
+          "agent_waiting": {
+            "description": "True when the agent stopped to wait for the person's answer",
+            "title": "Agent Waiting",
+            "type": "boolean"
+          },
+          "artifacts": {
+            "default": [],
+            "description": "Up to five files, modules or documents the turn is about, as paths or names",
+            "items": {
+              "type": "string"
+            },
+            "title": "Artifacts",
+            "type": "array"
+          },
+          "ask": {
+            "description": "What the person should do next, as an imperative of at most twelve words",
+            "title": "Ask",
+            "type": "string"
+          },
+          "changes": {
+            "default": [],
+            "description": "Ways this turn suggests one of today's intentions should change. Usually empty",
+            "items": {
+              "$ref": "#/$defs/ChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "consequential": {
+            "default": false,
+            "description": "True when the call is hard to undo or shapes later work: never rubber-stamp it",
+            "title": "Consequential",
+            "type": "boolean"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The intellectual context, two to five words, reusing a name from the input when one fits",
+            "title": "Context"
+          },
+          "demand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "approve",
+                  "review",
+                  "position",
+                  "understand_first",
+                  "tradeoff",
+                  "gap",
+                  "external"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "What the reply demands of the person. none: nothing for the person to do. approve: a routine go-ahead. review: check a result. position: a call where the person should form their own view before seeing the agent's. understand_first: an unfamiliar concept must be understood before they can respond well. tradeoff: weigh architectural or design trade-offs with lasting consequences. gap: the reply exposes something the person may not know they don't understand. external: someone outside the session must be contacted or waited on",
+            "title": "Demand"
+          },
+          "effort": {
+            "description": "high when it needs sustained reasoning",
+            "enum": [
+              "low",
+              "high"
+            ],
+            "title": "Effort",
+            "type": "string"
+          },
+          "faculties": {
+            "default": [],
+            "description": "At most three faculties it exercises, such as 'weigh trade-offs' or 'read code'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Faculties",
+            "type": "array"
+          },
+          "found": {
+            "default": [],
+            "description": "Human work this turn newly surfaced that is not already one of today's intentions",
+            "items": {
+              "$ref": "#/$defs/FoundOut"
+            },
+            "title": "Found",
+            "type": "array"
+          },
+          "knowledge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Background that would help the person engage with this reply, in one sentence",
+            "title": "Knowledge"
+          },
+          "minutes": {
+            "description": "Minutes of the person's attention that next step needs",
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "needs": {
+            "description": "What the latest reply needs from the person. nothing: the agent is still working or the reply needs no action; confirm: approve or say go; review: look over results; judgment: weigh options and decide; learn: understand something first before they can respond well; external: wait on or contact someone else",
+            "enum": [
+              "nothing",
+              "confirm",
+              "review",
+              "judgment",
+              "learn",
+              "external"
+            ],
+            "title": "Needs",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When value is medium or high: one question to reason through before reading the agent's answer",
+            "title": "Question"
+          },
+          "serves": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "ID of the person's intention for today this thread is working on, or null",
+            "title": "Serves"
+          },
+          "summary": {
+            "description": "Where this thread stands, in at most two sentences, for someone returning to it cold",
+            "title": "Summary",
+            "type": "string"
+          },
+          "urgency": {
+            "description": "high only if the agent is blocked on the person or a deadline depends on it",
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ],
+            "title": "Urgency",
+            "type": "string"
+          },
+          "value": {
+            "description": "How much responding well would develop the person's own understanding. Few are high",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "needs",
+          "ask",
+          "minutes",
+          "effort",
+          "urgency",
+          "agent_waiting",
+          "summary",
+          "value"
+        ],
+        "title": "TurnOutput",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "reading": {
+        "$ref": "#/$defs/TurnOutput"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "session_id",
+      "reading"
+    ],
+    "title": "TurnRead",
+    "type": "object"
+  },
+  "work.discovered@v1": {
+    "additionalProperties": false,
+    "description": "Work an agent surfaced. Added under an intention, never changing it.",
+    "properties": {
+      "demand": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Demand"
+      },
+      "item_id": {
+        "title": "Item Id",
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "task",
+          "decision",
+          "understand",
+          "dependency",
+          "risk",
+          "follow_up"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "minutes": {
+        "title": "Minutes",
+        "type": "integer"
+      },
+      "session_id": {
+        "title": "Session Id",
+        "type": "string"
+      },
+      "thread_id": {
+        "title": "Thread Id",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "under": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Under"
+      },
+      "why": {
+        "title": "Why",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "item_id",
+      "title",
+      "kind",
+      "minutes",
+      "why",
+      "under",
+      "thread_id",
+      "session_id"
+    ],
+    "title": "WorkDiscovered",
+    "type": "object"
+  },
+  "work.settled@v1": {
+    "additionalProperties": false,
+    "description": "A discovered item: done, or not real work.",
+    "properties": {
+      "item_id": {
+        "title": "Item Id",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "done",
+          "not_real"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "item_id",
+      "status"
+    ],
+    "title": "WorkSettled",
     "type": "object"
   }
 }

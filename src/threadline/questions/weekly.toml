@@ -1,0 +1,46 @@
+# Weekly, about ten minutes. Trends are shown here, never live.
+
+[[question]]
+id = "weekly.recall.v1"
+text = "Without notes: explain one decision from this week, and why it was right."
+kind = "text"
+
+[[question]]
+id = "weekly.better_question.v1"
+text = "What would you ask now that you wouldn't have known to ask a week ago?"
+kind = "text"
+
+[[question]]
+id = "weekly.sustainable.v1"
+text = "Could you keep working the way you worked this week?"
+scale = ["Not for another week", "Only with strain", "Probably", "Comfortably", "I'd like more weeks like it"]
+
+[[question]]
+id = "weekly.work_growth.v1"
+text = "Did your work and your growth feel like one thing or two?"
+scale = ["Growth didn't happen", "They competed", "Some overlap", "Mostly one thing", "The work was how I grew"]
+
+[[question]]
+id = "weekly.trust.v1"
+text = "How much did you trust Threadline's plan this week?"
+scale = ["I ignored it", "I second-guessed it", "Sometimes", "Mostly", "I followed it without checking"]
+
+[[question]]
+id = "weekly.supervision.v1"
+text = "How heavy was keeping track of your agents this week?"
+scale = ["Overwhelming", "Heavy", "Manageable", "Light", "I barely thought about it"]
+
+[[question]]
+id = "weekly.open_good.v1"
+text = "What went well in how you thought this week?"
+kind = "text"
+
+[[question]]
+id = "weekly.open_bad.v1"
+text = "What got in the way of thinking well?"
+kind = "text"
+
+[[question]]
+id = "weekly.focus.v1"
+text = "Next week's growth focus: what do you want to get better at?"
+kind = "text"

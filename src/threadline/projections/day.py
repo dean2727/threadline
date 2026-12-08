@@ -18,15 +18,21 @@ from threadline.contracts.decisions import (
     Block,
     CarryoverApplied,
     CheckpointDue,
+    CommitmentProposed,
+    Concession,
     DayConditionAssigned,
+    DayForecast,
     ForecastComputed,
+    GateDecided,
     GraphProposed,
+    Placement,
     PlannedBlock,
     PlanProposed,
     PromptPolicyEvaluated,
     ProposedLink,
     ProposedResearch,
     ReflectionSelected,
+    ReplanProposed,
     ResultSetAside,
 )
 from threadline.contracts.envelope import Kind, Stored
@@ -67,6 +73,8 @@ class Candidate:
     user_context: str | None = None
     user_context_set: bool = False  # you placed it (possibly on its own: user_context None)
     research: ProposedResearch | None = None  # what reading the code found; a proposal
+    deadline: datetime | None = None  # a commitment's: when someone needs it
+    owed_to: str | None = None  # who depends on it
 
     @property
     def eff_context(self) -> str | None:
@@ -183,6 +191,29 @@ class Answer:
 
 
 @dataclass(frozen=True, slots=True)
+class Revision:
+    replan_id: str
+    at: datetime
+    reason: str
+    source: str  # "rules" or "engagement"
+    changes: tuple[str, ...]
+    note: str | None
+    placements: tuple[Placement, ...]
+    concessions: tuple[Concession, ...]
+    before: tuple[Block, ...]  # the blocks it replaced
+    later_before: frozenset[str]
+    reverted: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Moment:
+    moment_id: str  # the event that made it; the reason's scope
+    kind: str  # "switch", "reveal" or "revert"
+    thread_id: str | None
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class Day:
     workday: date
     condition: str | None = None
@@ -219,6 +250,18 @@ class Day:
     closed: bool = False
     record: tuple[tuple[str, str], ...] = ()  # ("prompt" or "reply", content hash)
     captures: tuple[str, ...] = ()
+    # Slice 3: the running forecast, a replan waiting for you, commitments read from captures.
+    day_forecast: DayForecast | None = None
+    replan: ReplanProposed | None = None  # pending until you accept or dismiss it
+    replans_dismissed: frozenset[str] = frozenset()
+    later: frozenset[str] = frozenset()  # moved to tomorrow by a replan you accepted
+    commitments: FrozenMap[str, tuple[CommitmentProposed, str]] = FrozenMap()  # id -> (proposal, status)
+    # Slice 4: what the gate raised in a block, and whether you've seen it.
+    gates: FrozenMap[str, tuple[GateDecided, bool]] = FrozenMap()
+    # The living plan: every revision Threadline applied, with what it replaced.
+    revisions: tuple[Revision, ...] = ()
+    # Moments worth a one-tap reason: switches you confirmed, early reveals, reverts.
+    moments: tuple[Moment, ...] = ()
 
     def block(self, block_id: str | None) -> Block | None:
         if self.plan is None or block_id is None:
@@ -253,6 +296,7 @@ class Request:
     input_json: str
     status: str = "pending"  # pending, done, failed, set_aside
     result_id: str | None = None
+    at: datetime | None = None  # when it was asked
 
 
 @dataclass(frozen=True, slots=True)
@@ -309,7 +353,7 @@ def _evidence_result(state: State, s: Stored) -> State:
 
 def _requested(state: State, s: Stored, p: AnalysisRequested) -> State:
     rid = str(s.id)
-    req = Request(rid, p.analyzer, p.subject, p.workday, p.read_revisions, p.input_json)
+    req = Request(rid, p.analyzer, p.subject, p.workday, p.read_revisions, p.input_json, at=s.recorded_at)
     return replace(state, evidence=replace(state.evidence, requests=state.evidence.requests.set(rid, req)))
 
 
@@ -607,13 +651,29 @@ def _started(state: State, s: Stored, p: u.BlockStarted) -> State:
 
 
 def _policy(state: State, s: Stored, p: PromptPolicyEvaluated) -> State:
-    growth = state.growth_threads
+    growth, declined = state.growth_threads, state.growth_declined
     if p.growth == "on":
-        growth = growth | {p.thread_id}
+        growth, declined = growth | {p.thread_id}, declined - {p.thread_id}
     elif p.growth in ("reveal", "off"):
         growth = growth - {p.thread_id}
-    state = replace(state, growth_threads=growth)
+        if p.growth == "off":
+            declined = declined | {p.thread_id}
+    holds = state.trusted_holds
+    if p.action == "block":
+        holds = (*holds, s.occurred_at)[-200:]  # trusted unless you switch anyway
+    elif p.confirmed_switch and holds:
+        holds = holds[:-1]
+    until = state.growth_until
+    if p.reveal_at is not None:
+        until = until.set(p.thread_id, p.reveal_at)
+    elif p.growth in ("reveal", "off") and p.thread_id in until:
+        until = until.remove(p.thread_id)
+    state = replace(state, growth_threads=growth, growth_declined=declined, trusted_holds=holds, growth_until=until)
     d = _day(state, p.workday)
+    kind = "switch" if p.confirmed_switch else "reveal" if p.growth == "reveal" and p.early_reveal else None
+    if kind is not None:
+        d = replace(d, moments=(*d.moments, Moment(str(s.id), kind, p.thread_id, s.occurred_at))[-60:])
+        state = _put(state, d)
     if p.action == "block":
         return _put(state, replace(d, last_friction=(p.thread_id, p.text_hash, s.occurred_at)))
     run = d.runs.get(d.active_block) if d.active_block else None
@@ -672,6 +732,175 @@ def _completed(state: State, s: Stored, p: u.CheckpointCompleted) -> State:
     state = replace(state, objectives=objectives)
     active = None if d.active_block == p.block_id else d.active_block
     return _put(state, replace(d, runs=d.runs.set(p.block_id, run), active_block=active))
+
+
+def _change_accepted(state: State, s: Stored, p: u.ChangeAccepted) -> State:
+    """An agent's proposed change, accepted: it becomes yours, like an edit."""
+    prop = state.work.proposals.get(p.proposal_id)
+    d = state.days.get(p.workday)
+    if prop is None or prop.status != "proposed" or d is None:
+        return state
+    c = d.candidates.get(prop.candidate_id)
+    if c is None:
+        return state
+    if prop.field == "estimate" and prop.minutes:
+        c = replace(c, user_est=prop.minutes)
+    elif prop.field in ("scope", "done_when"):
+        checks = c.eff_checks
+        if prop.proposed not in checks:
+            c = replace(c, user_checks=(*checks, prop.proposed))
+    return _put(state, replace(d, candidates=d.candidates.set(c.candidate_id, c)))
+
+
+def _day_forecast(state: State, s: Stored, p: DayForecast) -> State:
+    return _put(state, replace(_day(state, p.workday), day_forecast=p))
+
+
+def _replan(state: State, s: Stored, p: ReplanProposed) -> State:
+    d = _day(state, p.workday)
+    if p.replan_id in d.replans_dismissed:
+        return state
+    if not p.applied or d.plan is None:
+        return _put(state, replace(d, replan=p))
+    # The plan is living: an applied revision takes effect now, and the record
+    # keeps what it replaced so you can see it and put it back.
+    rev = Revision(
+        replan_id=p.replan_id,
+        at=s.occurred_at,
+        reason=p.reason,
+        source=p.source,
+        changes=p.changes,
+        note=p.note,
+        placements=p.placements,
+        concessions=p.concessions,
+        before=d.plan.blocks,
+        later_before=d.later,
+    )
+    state = _put(state, replace(d, replan=p, revisions=(*d.revisions, rev)[-40:]))
+    return _replan_accepted(state, s, u.ReplanAccepted(workday=p.workday, replan_id=p.replan_id))
+
+
+def _replan_reverted(state: State, s: Stored, p: u.ReplanReverted) -> State:
+    d = _day(state, p.workday)
+    rev = next((r for r in reversed(d.revisions) if r.replan_id == p.replan_id and not r.reverted), None)
+    if rev is None or d.plan is None:
+        return state
+    # Blocks that ran since keep their record; the rest go back to what they were.
+    ran = tuple(b for b in d.plan.blocks if b.block_id in d.runs)
+    keep = {b.block_id for b in ran}
+    blocks = (*ran, *(b for b in rev.before if b.block_id not in keep and b.block_id not in d.runs))
+    revisions = tuple(replace(r, reverted=True) if r is rev else r for r in d.revisions)
+    moment = Moment(str(s.id), "revert", None, s.occurred_at)
+    return _put(
+        state,
+        replace(
+            d,
+            plan=d.plan.model_copy(update={"blocks": blocks}),
+            later=rev.later_before,
+            revisions=revisions,
+            replans_dismissed=d.replans_dismissed | {p.replan_id},
+            moments=(*d.moments, moment)[-60:],
+        ),
+    )
+
+
+def _replan_dismissed(state: State, s: Stored, p: u.ReplanDismissed) -> State:
+    d = _day(state, p.workday)
+    replan = None if d.replan and d.replan.replan_id == p.replan_id else d.replan
+    return _put(state, replace(d, replan=replan, replans_dismissed=d.replans_dismissed | {p.replan_id}))
+
+
+def _replan_accepted(state: State, s: Stored, p: u.ReplanAccepted) -> State:
+    """The rest of the day becomes the replan: blocks already done stay as they ran."""
+    d = _day(state, p.workday)
+    r = d.replan
+    if r is None or r.replan_id != p.replan_id or d.plan is None:
+        return state
+    done = tuple(b for b in d.plan.blocks if (run := d.runs.get(b.block_id)) and run.outcome)
+    keep = {b.block_id for b in done}
+    blocks = (*done, *(b for b in r.blocks if b.block_id not in keep))
+    plan = d.plan.model_copy(update={"blocks": blocks, "concessions": r.concessions})
+    # Work new to the plan (a commitment you confirmed, an intention you added) becomes an objective.
+    ids = [oid for b in r.blocks for oid in b.objective_ids if oid not in state.objectives]
+    state = _objectives_for(state, d, ids, p.workday)
+    d = _day(state, p.workday)
+    return _put(state, replace(d, plan=plan, replan=None, later=d.later | set(r.deferred)))
+
+
+def _objectives_for(state: State, d: Day, ids: list[str], workday: date) -> State:
+    objectives = state.objectives
+    for cid in ids:
+        c = d.candidates.get(cid)
+        if c is None or not c.live or cid in objectives:
+            continue
+        objectives = objectives.set(
+            cid, Objective(objective_id=cid, title=c.eff_title, kind=c.eff_kind, est_min=c.eff_est, created_on=workday)
+        )
+    return replace(state, objectives=objectives)
+
+
+def _commitment_proposed(state: State, s: Stored, p: CommitmentProposed) -> State:
+    d = _day(state, p.workday)
+    if p.proposal_id in d.commitments:
+        return state
+    return _put(state, replace(d, commitments=d.commitments.set(p.proposal_id, (p, "proposed"))))
+
+
+def _commitment_confirmed(state: State, s: Stored, p: u.CommitmentConfirmed) -> State:
+    """Yours from here: it joins today's intentions as a commitment."""
+    d = _day(state, p.workday)
+    found = d.commitments.get(p.proposal_id)
+    if found is None or found[1] != "proposed":
+        return state
+    prop = found[0]
+    title = p.title or prop.title
+    minutes = p.minutes or prop.minutes
+    c = Candidate(
+        candidate_id=prop.proposal_id,
+        submission_id="capture",
+        title=title,
+        kind="commitment",
+        est_min=minutes,
+        quote=prop.capture,
+        user_title=title,
+        user_kind="commitment",
+        user_est=minutes,
+        deadline=p.deadline or prop.deadline,
+        owed_to=prop.owed_to,
+    )
+    d = replace(
+        d,
+        candidates=d.candidates.set(c.candidate_id, c),
+        order=(*d.order, c.candidate_id) if c.candidate_id not in d.order else d.order,
+        commitments=d.commitments.set(p.proposal_id, (prop, "confirmed")),
+    )
+    state = _put(state, d)
+    if d.accepted_plan_id:
+        state = _objectives_for(state, d, [c.candidate_id], p.workday)
+    return state
+
+
+def _commitment_dismissed(state: State, s: Stored, p: u.CommitmentDismissed) -> State:
+    d = _day(state, p.workday)
+    found = d.commitments.get(p.proposal_id)
+    if found is None:
+        return state
+    return _put(state, replace(d, commitments=d.commitments.set(p.proposal_id, (found[0], "dismissed"))))
+
+
+def _gate(state: State, s: Stored, p: GateDecided) -> State:
+    d = _day(state, p.workday)
+    if p.gate_id in d.gates:
+        return state
+    return _put(state, replace(d, gates=d.gates.set(p.gate_id, (p, False))))
+
+
+def _gate_seen(state: State, s: Stored, p: u.GateAcknowledged) -> State:
+    d = _day(state, p.workday)
+    found = d.gates.get(p.gate_id)
+    if found is None:
+        return state
+    return _put(state, replace(d, gates=d.gates.set(p.gate_id, (found[0], True))))
 
 
 def _objective_status(status: str):
@@ -771,6 +1000,15 @@ _HANDLERS: dict[type, Any] = {
     CheckpointDue: _due,
     u.CheckpointOpened: _opened,
     u.CheckpointCompleted: _completed,
+    u.ChangeAccepted: _change_accepted,
+    DayForecast: _day_forecast,
+    ReplanProposed: _replan,
+    u.ReplanAccepted: _replan_accepted,
+    u.ReplanDismissed: _replan_dismissed,
+    u.ReplanReverted: _replan_reverted,
+    CommitmentProposed: _commitment_proposed,
+    u.CommitmentConfirmed: _commitment_confirmed,
+    u.CommitmentDismissed: _commitment_dismissed,
     u.ObjectiveCompleted: _objective_status("completed"),
     u.ObjectiveAbandoned: _objective_status("abandoned"),
     u.ModeToggled: _toggled,
@@ -782,4 +1020,6 @@ _HANDLERS: dict[type, Any] = {
     u.DayClosed: _closed,
     CarryoverApplied: _carryover,
     u.CriteriaRegistered: _criteria,
+    GateDecided: _gate,
+    u.GateAcknowledged: _gate_seen,
 }

@@ -61,6 +61,8 @@ class Runner:
             return self._failed(req, f"unknown analyzer {req.analyzer}")
         data: dict[str, Any] = json.loads(req.input_json)
         research = bool(getattr(analyzer, "research", False))
+        # Each request is its own run, never served from another request's output.
+        own_run = research or bool(getattr(analyzer, "per_request", False))
         if research:
             data = {**data, "projects": self.projects(list(data.get("roots", [])))}
         template, prompt_hash = versioned.prompt(analyzer.name, analyzer.prompt)
@@ -72,7 +74,7 @@ class Runner:
                 # What a reading run finds depends on the code as it is now, not only on the
                 # prompt, so each logged request is its own run. Retrying the same request
                 # after a crash still reuses its stored output.
-                + ([list(llm_req.tools), list(llm_req.dirs), req.request_id] if research else [])
+                + ([list(llm_req.tools), list(llm_req.dirs), req.request_id] if own_run else [])
             ).encode()
         ).hexdigest()
 

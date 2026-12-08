@@ -28,7 +28,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 
 from threadline.adapters.user import BadAction
-from threadline.contracts.views import TodayView
+from threadline.contracts.views import ReviewView, TodayView
 
 log = logging.getLogger(__name__)
 COOKIE = "threadline_token"
@@ -73,6 +73,8 @@ class UIService(Protocol):
     def today(self) -> TodayView: ...
 
     def act(self, action: dict[str, Any], via: str = "ui") -> Any: ...
+
+    def review(self, days: int = 7) -> ReviewView: ...
 
 
 def create_ui_app(
@@ -124,6 +126,10 @@ def create_ui_app(
     @app.get("/api/today", response_model=TodayView)
     async def today() -> TodayView:
         return service.today()
+
+    @app.get("/api/review", response_model=ReviewView)
+    async def review(days: int = 7) -> ReviewView:
+        return service.review(days)
 
     @app.post("/api/act", response_model=TodayView)
     async def act(request: Request) -> Any:

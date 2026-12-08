@@ -165,12 +165,28 @@ class FakeClient:
         return self._available
 
     def complete(self, req, output):
-        from threadline.contracts.interpretations import PlannerOutput
+        from threadline.contracts.interpretations import PlannerOutput, TurnOutput
         from threadline.llm.client import Completion
 
         self.calls.append((output.__name__, req))
         if output is PlannerOutput and output not in self.responses:
             out = PlannerOutput(intentions=())  # a test that doesn't script the planner: it found nothing
+        elif output is TurnOutput and output not in self.responses:
+            # A test that doesn't script turn readings: nothing needed.
+            out = TurnOutput(
+                needs="nothing",
+                ask="",
+                minutes=0,
+                effort="low",
+                urgency="low",
+                agent_waiting=False,
+                summary="",
+                value="none",
+            )
+        elif output not in self.responses:
+            from threadline.llm.client import NotConfigured
+
+            raise NotConfigured("not scripted: the rules stand in")  # opportunity and engagement fall back
         else:
             out = self.responses[output](req)
         return Completion(

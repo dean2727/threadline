@@ -1,0 +1,17 @@
+# In the moment: one tap, sampled, right after something you did that Threadline
+# didn't plan. The answers tune the engagement plan. Skipping is fine and logged.
+
+[[question]]
+id = "moment.switch.v1"
+text = "You switched threads mid-block. What pulled you?"
+scale = ["It was urgent", "I was stuck", "Curiosity", "The plan was wrong", "Habit"]
+
+[[question]]
+id = "moment.reveal.v1"
+text = "You asked for the agent's answer before stating your own. Why?"
+scale = ["I needed it fast", "I had no view to form", "I was stuck", "Just curious"]
+
+[[question]]
+id = "moment.revert.v1"
+text = "You put back the earlier plan. What was wrong with the new one?"
+scale = ["It would break my flow", "Wrong grouping", "Wrong priorities", "I prefer my own order"]

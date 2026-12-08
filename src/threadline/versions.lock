@@ -1,14 +1,26 @@
 {
   "prompts/analyzers/block_exercise/v1.md": "acecae9c7dee9c138c532768c9cdcd0a2b360b27862b03f663b5b80d0c368ddc",
+  "prompts/analyzers/capture_reader/v1.md": "7874b0ad1dfea4c7b0b0a9431dbb503e792cd5bb0fa9abeb11c332e26d6e1f25",
   "prompts/analyzers/day_planner/v1.md": "0114ebf7131a4d2a06e6e9ed206f87463b6a355202109d55772d6d59e9b393be",
   "prompts/analyzers/day_planner/v2.md": "a85c86e6fd2b19632da497fb60e4b10b2748a5b6b19a2855d521339db7542c06",
+  "prompts/analyzers/day_planner/v3.md": "95acfe14c5dadf7b1f95e26b24845600d428ce37d7179b819bbd3e99e8dddafa",
+  "prompts/analyzers/engagement_planner/v1.md": "dc5526a9572befb86c98160e5832ae631ecc1b689dacf3d294341c2538852887",
   "prompts/analyzers/explain_back_grader/v1.md": "b8a720a1fda94869bf169f449d13341ec21ce34ae68664054eb994737297028c",
+  "prompts/analyzers/explain_back_grader/v2.md": "52e0b563d9b6ad0efe687a078063f9b4d7b1071c091a538c40cd4ae3abeda720",
   "prompts/analyzers/intent_parser/v1.md": "c08754b4857e567651e76f777e27f8072ba7df956ab6e6d9fd5c44ba91e3561a",
   "prompts/analyzers/intent_parser/v2.md": "54897f54ee634d2e088ece2541565671023b2f5901468408b7a051cbd922a1bb",
   "prompts/analyzers/intent_parser/v3.md": "61d9257d616b5e4dca3b79c41da57958fcf9bba435810ce210c2b6dbf8361118",
+  "prompts/analyzers/opportunity_reader/v1.md": "72b524f4eacf98d8d2c5b8b42d2fca99785d2877efc8721857878c0657a06cd0",
   "prompts/analyzers/plan_proposer/v1.md": "57229be38c7dab3dfad862ef63ef8940f2bb7bab895be7d439e7dc1554cf171c",
+  "prompts/analyzers/plan_proposer/v2.md": "db510c524238e569cc0495025eb03b25b1186abb2233f09014a6dee7ced54b62",
+  "prompts/analyzers/question_judge/v1.md": "36b4839931e28695c3cc50ea5a192acd5f4fe3f919977ff151195133cd65fd13",
+  "prompts/analyzers/turn_reader/v1.md": "731039fecb1cfa7256e87dad92462969e907c80994efc5b3cf5dc207579f9ce6",
+  "prompts/analyzers/turn_reader/v2.md": "3dafe8c783dc878f5d4b852e35da2fdf8c8651cdb1ffeec3af7538d944138dc8",
   "prompts/session/growth_mode/v1.md": "298d02fd1234a365b865a64f50c5180be4eb51279c32dbce3b2d93d605cf12f7",
   "questions/block.toml": "d827c79c4e2d7b529ada87c1fac8669d11b49b973b5efecebb3c7f2e26671833",
   "questions/daily.toml": "05a4f9378f1916b08d714bf28f01b7f675d1f6e2314160e29e34b7a0ce0eb86b",
-  "questions/morning.toml": "041ea2edc7a933a9d8b0ad94ff303778bb387aab659d6ffe58bd816a0b757cf8"
+  "questions/moment.toml": "d31e201f5e4ea4acb05f2d1e7d2edee0e1ba06716068ec3f0950bdcb4d299e48",
+  "questions/monthly.toml": "711c3f26888d2570c440d322bc7a8af1e3cd4e9ee18a1cb1b8ce0530e0e44d91",
+  "questions/morning.toml": "041ea2edc7a933a9d8b0ad94ff303778bb387aab659d6ffe58bd816a0b757cf8",
+  "questions/weekly.toml": "05ca7f0cd986c65d1ace6f35cdbf20af8e1386257ccd574307501ded4d240b00"
 }

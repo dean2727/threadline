@@ -21,16 +21,16 @@ def derived_id(*parts: object) -> UUID:
 
 # Claude Code. A prompt is identified by Claude Code's prompt ID alone, not by
 # session, because a forked session copies its parent's prompts.
-def prompt_key(prompt_id: str) -> str:
-    return f"claude_code:prompt:{prompt_id}"
+def prompt_key(prompt_id: str, harness: str = "claude_code") -> str:
+    return f"{harness}:prompt:{prompt_id}"
 
 
-def turn_key_prefix(prompt_id: str) -> str:
-    return f"claude_code:turn:{prompt_id}:"
+def turn_key_prefix(prompt_id: str, harness: str = "claude_code") -> str:
+    return f"{harness}:turn:{prompt_id}:"
 
 
-def turn_key(prompt_id: str, stop_index: int) -> str:
-    return f"{turn_key_prefix(prompt_id)}{stop_index}"
+def turn_key(prompt_id: str, stop_index: int, harness: str = "claude_code") -> str:
+    return f"{turn_key_prefix(prompt_id, harness)}{stop_index}"
 
 
 def observation_key(harness: str, hook_event: str, observation_id: UUID) -> str:

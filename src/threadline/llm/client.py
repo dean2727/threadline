@@ -26,7 +26,8 @@ from pydantic import BaseModel
 from threadline.analyzers.base import LLMRequest
 from threadline.llm.claude_code import ClaudeCode, CodeFailed, CodeRetryable, CodeUnavailable
 
-DEFAULT_MODELS = {"analyzer": "claude-opus-5-5", "grader": "claude-opus-5-5"}
+# "triage" reads every agent turn, so it is the high-volume role: a smaller, faster model.
+DEFAULT_MODELS = {"analyzer": "claude-opus-5-5", "grader": "claude-opus-5-5", "triage": "claude-sonnet-5-5"}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 

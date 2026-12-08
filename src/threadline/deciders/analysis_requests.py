@@ -20,6 +20,7 @@ from threadline.contracts.facts.user import (
     ReflectionAnswered,
 )
 from threadline.projections.day import Day
+from threadline.projections.labels import growth_areas
 from threadline.projections.selectors import (
     effective_links,
     effective_relations,
@@ -71,6 +72,8 @@ def _planning(state: State, d: Day, trigger: Stored, settings: Settings) -> Anal
         # Where your code lives: the folders of the threads Threadline has seen.
         "roots": thread_roots(state),
         "rules": {"max_block_min": settings.max_block_min},
+        # What you are trying to get better at: growth premiums go where they serve it.
+        "growth_areas": growth_areas(state),
     }
     return AnalysisRequested(
         analyzer="day_planner",
@@ -172,9 +175,20 @@ class AnalysisRequests:
                     }
                     for c in cands
                 ],
+                # Commitments first, then what has been put off longest: it is due a decision.
                 "unmentioned_unfinished": [
-                    {"id": o.objective_id, "title": o.title, "resume_note": o.resume_note, "est_min": o.est_min}
-                    for o in unfinished_before(state, p.workday)
+                    {
+                        "id": o.objective_id,
+                        "title": o.title,
+                        "resume_note": o.resume_note,
+                        "est_min": o.est_min,
+                        "deferred": o.deferrals,
+                        "commitment": o.kind == "commitment",
+                    }
+                    for o in sorted(
+                        unfinished_before(state, p.workday),
+                        key=lambda o: (o.kind != "commitment", -o.deferrals),
+                    )
                     if o.objective_id not in linked
                 ],
             }

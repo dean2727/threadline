@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { act, newId, type Today } from '../api/client'
 import { PlanTree } from './PlanTree'
+import { Changes } from './Queue'
 import type { Props } from './shared'
 
 type Intention = Today['intentions'][number]
@@ -127,7 +128,9 @@ export function Graph({ today, set, onAdd }: Props & { onAdd: () => void }) {
             <h2 id="plan-h">Proposed day</h2>
             <span className="state proposed-state">{today.planned ? 'blocks formed from your code' : 'blocks formed from your words'}</span>
           </div>
-          <PlanTree today={today} editable onUse={(i, minutes) => run(act('candidate.edited', { candidate_id: i.id, est_min: minutes }).then(set))} />
+          <Changes today={today} set={set} />
+          <PlanTree today={today} editable onUse={(i, minutes) => run(act('candidate.edited', { candidate_id: i.id, est_min: minutes }).then(set))}
+            onAct={(type, fields) => act(type, fields).then(set)} />
         </section>
       )}
 

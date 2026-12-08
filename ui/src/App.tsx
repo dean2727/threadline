@@ -3,9 +3,20 @@ import { Day } from './features/Day'
 import { Reflection } from './features/Reflection'
 import { Intake } from './features/Intake'
 import { Feedback, Morning } from './features/Morning'
+import { Review } from './features/Review'
+import { useEffect, useState } from 'react'
 
 export default function App() {
   const { today, error, set } = useToday()
+  const [reviewing, setReviewing] = useState(() => location.hash === '#review')
+  useEffect(() => {
+    const follow = () => {
+      setReviewing(location.hash === '#review')
+      if (location.hash === '#today' || location.hash === '#review') window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+    addEventListener('hashchange', follow)
+    return () => removeEventListener('hashchange', follow)
+  }, [])
   if (!today) return <main className="journal"><p role="status">{error ?? 'Opening your day…'}</p></main>
   let body
   switch (today.phase) {
@@ -22,10 +33,17 @@ export default function App() {
       <h1>See you tomorrow.</h1><p className="context-line">Your unfinished work carries forward.</p></section>; break
     default: body = <Day today={today} set={set} />
   }
+  if (reviewing) body = <Review close={() => { location.hash = 'today' }} />
   return (
     <div className="shell">
-      <header className="masthead"><span className="wordmark"><i className="thread-mark" aria-hidden="true" />Threadline</span>
-        <time dateTime={today.workday}>{new Date(today.workday + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</time></header>
+      <header className="masthead">
+        <a className="wordmark" href="#today"><i className="thread-mark" aria-hidden="true" />Threadline</a>
+        <nav className="masthead-nav" aria-label="Main">
+          <a href="#today" aria-current={!reviewing ? 'page' : undefined}>Today</a>
+          <a href="#review" aria-current={reviewing ? 'page' : undefined}>Review</a>
+        </nav>
+        <time dateTime={today.workday}>{new Date(today.workday + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</time>
+      </header>
       <main>{error && <p role="alert" className="error-note">{error}</p>}{body}</main>
       <footer className="session-footer"><details><summary>Session details{!today.llm_configured && ' · Basic mode'}</summary>
         <p>{today.status_line}</p>

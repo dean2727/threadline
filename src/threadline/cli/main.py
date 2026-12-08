@@ -17,7 +17,7 @@ from threadline.config import Paths
 from threadline.contracts.envelope import Stored
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Threadline: a local daemon for your attention.")
-hooks_app = typer.Typer(no_args_is_help=True, help="Install or remove Threadline's Claude Code hooks.")
+hooks_app = typer.Typer(no_args_is_help=True, help="Install or remove Threadline's hooks in Claude Code and Codex.")
 import_app = typer.Typer(no_args_is_help=True, help="Import history as historical facts.")
 metrics_app = typer.Typer(no_args_is_help=True, help="Logged signals.")
 app.add_typer(hooks_app, name="hooks")
@@ -191,6 +191,20 @@ def thread_changes(last: Annotated[int, typer.Option(help="Show the last N days.
     console.print("[dim]A thread change: the next prompt, by time, went to a different repository or branch.[/]")
 
 
+@app.command()
+def evals() -> None:
+    """Threadline's rankings and judges, scored against your labels."""
+    from threadline.evals import report
+    from threadline.projections.state import fold_all
+
+    state = fold_all(_reader(_paths()).read())
+    table = Table("eval", "labels", "score", "what it measures")
+    for e in report(state):
+        table.add_row(e.name, str(e.n), "-" if e.value is None else f"{e.value:g}", e.detail)
+    console.print(table)
+    console.print("[dim]Label readings in the queue (worth reasoning through?) and grades in Review (fair?).[/]")
+
+
 @hooks_app.command("install")
 def hooks_install(
     apply: Annotated[bool, typer.Option(help="Write the changes. Without it, only show them.")] = False,
@@ -211,6 +225,27 @@ def hooks_install(
         console.print(f"{verb} {plan.settings_path}: {detail}")
     if not apply:
         console.print("[dim]Dry run. Add --apply to write; each file is backed up first.[/]")
+
+
+@hooks_app.command("codex")
+def hooks_codex(
+    apply: Annotated[bool, typer.Option(help="Write the changes. Without it, only show them.")] = False,
+    remove: Annotated[bool, typer.Option(help="Remove Threadline's Codex hooks instead.")] = False,
+) -> None:
+    """Add Threadline's hooks to Codex (~/.codex/hooks.json)."""
+    from threadline.adapters.codex import install as codex
+
+    plan = codex.uninstall(apply=apply) if remove else codex.install(apply=apply)
+    changed = plan.remove if remove else plan.add
+    if not changed:
+        console.print(f"[dim]unchanged[/] {plan.settings_path}")
+    else:
+        verb = "updated" if apply else "would update"
+        console.print(f"{verb} {plan.settings_path}: {'remove' if remove else 'add'} {', '.join(changed)}")
+    if not apply:
+        console.print("[dim]Dry run. Add --apply to write; the file is backed up first.[/]")
+    elif changed and not remove:
+        console.print("Codex asks you to trust new hooks: approve Threadline's entries the next time it asks.")
 
 
 @hooks_app.command("uninstall")
@@ -265,6 +300,16 @@ def doctor() -> None:
         console.print(
             f"{mark} {d}: hooks {'all present' if not missing else 'missing ' + ', '.join(missing)}; "
             f"cleanupPeriodDays {retention}"
+        )
+    from threadline.adapters.codex import install as codex
+
+    if codex.hooks_file().parent.is_dir():
+        have = codex.present()
+        missing = [e for e, v in have.items() if not v]
+        console.print(
+            f"[green]✓[/] Codex: hooks all present ({codex.hooks_file()})"
+            if not missing
+            else f"[yellow]![/] Codex: hooks missing {', '.join(missing)}: `threadline hooks codex --apply`"
         )
     raise typer.Exit(0 if ok else 1)
 

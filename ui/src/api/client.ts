@@ -6,10 +6,11 @@ export type Today = components['schemas']['TodayView']
 export type Block = components['schemas']['BlockView']
 export type Question = components['schemas']['QuestionView']
 export type Answer = components['schemas']['AnswerView']
+export type Review = components['schemas']['ReviewView']
 
 export class Unauthorized extends Error {}
 
-async function call(path: string, init?: RequestInit): Promise<Today> {
+async function call<T = Today>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, { credentials: 'same-origin', ...init })
   if (r.status === 401 || r.status === 403) throw new Unauthorized('Open Threadline at http://threadline.localhost:47821')
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `HTTP ${r.status}`)
@@ -17,6 +18,8 @@ async function call(path: string, init?: RequestInit): Promise<Today> {
 }
 
 export const newId = () => crypto.randomUUID()
+
+export const review = (days: number) => call<Review>(`/api/review?days=${days}`)
 
 /** Send one of your inputs. The action ID is made once, so a retry is recognised. */
 export async function act(type: string, fields: Record<string, unknown> = {}, actionId: string = newId()): Promise<Today> {

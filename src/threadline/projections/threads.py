@@ -31,10 +31,12 @@ class Session:
     turns: int = 0
     last_prompt_id: str | None = None
     last_prompt_at: datetime | None = None
+    last_prompt_hash: str | None = None  # its text, in the content store
     last_turn_at: datetime | None = None
     config_dir: str | None = None
     live_starts: int = 0
     ended_at: datetime | None = None
+    turn_secs: tuple[int, ...] = ()  # how long the agent worked on recent prompts: agent windows
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,10 +89,18 @@ def reduce(state: State, stored: Stored) -> State:
     elif isinstance(p, PromptSubmitted):
         s = replace(s, prompts=s.prompts + 1, config_dir=p.config_dir or s.config_dir)
         if s.last_prompt_at is None or at >= s.last_prompt_at:
-            s = replace(s, last_prompt_id=p.prompt_id, last_prompt_at=at, thread_id=tid)
+            s = replace(s, last_prompt_id=p.prompt_id, last_prompt_at=at, last_prompt_hash=p.text_hash, thread_id=tid)
         state = _maybe_focus(state, stored, Focus(thread_id=tid, session_id=sid, prompt_id=p.prompt_id, at=at))
+        state = replace(state, prompt_trail=_trail(state.prompt_trail, at, tid))
     elif isinstance(p, TurnEnded):
-        s = replace(s, turns=s.turns + 1, last_turn_at=_max(s.last_turn_at, at))
+        secs = s.turn_secs
+        if (
+            s.last_prompt_at is not None
+            and at >= s.last_prompt_at
+            and (s.last_turn_at is None or s.last_turn_at < s.last_prompt_at)
+        ):
+            secs = (*secs, int((at - s.last_prompt_at).total_seconds()))[-12:]
+        s = replace(s, turns=s.turns + 1, last_turn_at=_max(s.last_turn_at, at), turn_secs=secs)
     return replace(state, sessions=state.sessions.set(sid, s))
 
 
@@ -114,6 +124,18 @@ def _maybe_focus(state: State, stored: Stored, candidate: Focus) -> State:
     if state.focus is not None and candidate.at < state.focus.at:
         return state  # a late event older than what we hold
     return replace(state, focus=candidate)
+
+
+TRAIL = 600
+
+
+def _trail(trail: tuple[tuple[datetime, str], ...], at: datetime, tid: str) -> tuple[tuple[datetime, str], ...]:
+    """The most recent prompts by source time, whatever order they arrive in."""
+    if trail and at >= trail[-1][0]:
+        out = (*trail, (at, tid))
+    else:
+        out = tuple(sorted((*trail, (at, tid)), key=lambda x: x[0]))
+    return out[-TRAIL:]
 
 
 def _max(a: datetime | None, b: datetime) -> datetime:

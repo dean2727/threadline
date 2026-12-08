@@ -3,7 +3,7 @@ source identity: a double press or a retry after a refresh appends nothing."""
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from threadline.contracts.envelope import Frozen, Kind, Payload
@@ -201,7 +201,7 @@ class ObjectiveAbandoned(Payload):
 
 
 # --- reflection and the end of the day ------------------------------------------
-Cadence = Literal["block", "daily", "morning", "moment", "weekly"]
+Cadence = Literal["block", "daily", "morning", "moment", "weekly", "monthly"]
 
 
 @event_type("reflection.answered", Kind.FACT)
@@ -238,3 +238,109 @@ class CriteriaRegistered(Payload):
 
     path: str
     sha256: str
+
+
+# --- slice 2: the queue, discovered work and proposed changes ---------------------
+@event_type("change.accepted", Kind.FACT)
+class ChangeAccepted(Payload):
+    workday: date
+    proposal_id: str
+
+
+@event_type("change.dismissed", Kind.FACT)
+class ChangeDismissed(Payload):
+    workday: date
+    proposal_id: str
+
+
+@event_type("work.settled", Kind.FACT)
+class WorkSettled(Payload):
+    """A discovered item: done, or not real work."""
+
+    workday: date
+    item_id: str
+    status: Literal["done", "not_real"]
+
+
+@event_type("queue.cleared", Kind.FACT)
+class QueueCleared(Payload):
+    """You handled what a session needed without prompting it."""
+
+    session_id: str
+
+
+# --- slice 3: replanning and commitments -----------------------------------------
+@event_type("replan.accepted", Kind.FACT)
+class ReplanAccepted(Payload):
+    workday: date
+    replan_id: str
+
+
+@event_type("replan.dismissed", Kind.FACT)
+class ReplanDismissed(Payload):
+    workday: date
+    replan_id: str
+
+
+@event_type("replan.reverted", Kind.FACT)
+class ReplanReverted(Payload):
+    """You put back the plan an applied revision replaced. Rejecting a
+    recommendation: the same revision is not applied again."""
+
+    workday: date
+    replan_id: str
+
+
+@event_type("commitment.confirmed", Kind.FACT)
+class CommitmentConfirmed(Payload):
+    """Yours: a commitment, joining today's plan. Fields you corrected override the reading."""
+
+    workday: date
+    proposal_id: str
+    title: str | None = None
+    deadline: datetime | None = None
+    minutes: int | None = None
+
+
+@event_type("commitment.dismissed", Kind.FACT)
+class CommitmentDismissed(Payload):
+    workday: date
+    proposal_id: str
+
+
+# --- slice 4: the gate --------------------------------------------------------------
+@event_type("gate.acknowledged", Kind.FACT)
+class GateAcknowledged(Payload):
+    """You saw what the gate raised, and acted or chose not to."""
+
+    workday: date
+    gate_id: str
+
+
+# --- slice 5: your labels, and your profile ----------------------------------------
+@event_type("opportunity.rated", Kind.FACT)
+class OpportunityRated(Payload):
+    """Your label on a turn reading: was it worth reasoning through first?"""
+
+    session_id: str
+    request_id: str
+    worth: bool
+
+
+@event_type("judgment.rated", Kind.FACT)
+class JudgmentRated(Payload):
+    """Your label on one grade of the question judge: fair or not."""
+
+    request_id: str
+    n: int
+    agree: bool
+
+
+@event_type("profile.accepted", Kind.FACT)
+class ProfileAccepted(Payload):
+    proposal_id: str
+
+
+@event_type("profile.dismissed", Kind.FACT)
+class ProfileDismissed(Payload):
+    proposal_id: str

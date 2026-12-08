@@ -22,6 +22,7 @@ TRIGGERS = frozenset(
         "link.rejected",
         "candidate.kind_changed",
         "candidate.edited",
+        "change.accepted",
         "candidate.removed",
         "suggestion.accepted",
         "suggestion.dismissed",
@@ -57,7 +58,13 @@ class Forecaster:
         return (forecast(state, d, trigger, settings),)
 
 
-def forecast(state: State, d: Day, trigger: Stored, rules: DayRules) -> ForecastComputed:
+def forecast(
+    state: State, d: Day, trigger: Stored, rules: DayRules, *, accepted: bool = False, fixed_extra: int = 0
+) -> ForecastComputed:
+    """``accepted``: the day is under way. Its estimates are what you accepted,
+    so the verdict is firm, and an overload is met with the ladder rather than
+    by asking you to choose what to protect. ``fixed_extra``: attention already
+    committed, such as what is left of the active block."""
     available = window_minutes_left(d.windows or rules.default_windows, d.workday, trigger.recorded_at, rules)
     usable = round(available * (1 - rules.buffer))
     cands = live_candidates(d)
@@ -75,6 +82,7 @@ def forecast(state: State, d: Day, trigger: Stored, rules: DayRules) -> Forecast
     blocks = len(groups) + 1 + (1 if waiting_threads(state, trigger.recorded_at) else 0)
     fixed = rules.batch_min + rules.transition_min * max(0, blocks - 1)
     fixed += rules.dispatch_min if waiting_threads(state, trigger.recorded_at) else 0
+    fixed += fixed_extra
 
     deferred: list[str] = []
     efficient: list[str] = []
@@ -97,14 +105,16 @@ def forecast(state: State, d: Day, trigger: Stored, rules: DayRules) -> Forecast
     # sketch, and no concessions are made from guesses.
     defaults = [c.candidate_id for c in cands if c.basis == "default" and c.candidate_id in items]
     reasons = []
-    if not d.grouping_reviewed:
+    if accepted:
+        pass
+    elif not d.grouping_reviewed:
         reasons.append("You haven't confirmed the grouping yet.")
-    if defaults:
+    if defaults and not accepted:
         reasons.append(f"{len(defaults)} of {len(items)} estimates are defaults, not yours.")
     firm = not reasons
     needs_choice = False
     if firm and need() > usable:
-        if d.protection is None and len(choosable) > 1:
+        if d.protection is None and len(choosable) > 1 and not accepted:
             needs_choice = True
         else:
             protected = {d.protection} if d.protection else set()

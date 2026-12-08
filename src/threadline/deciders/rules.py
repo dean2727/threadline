@@ -22,6 +22,8 @@ class DayRules(BaseModel):
     batch_min: int = 30
     transition_min: int = 5
     max_block_min: int = 120
+    living_plan: bool = True  # revisions apply at once, stay on the record, and can be put back
+    engagement_every_min: int = 4  # the engagement planner runs at most this often for new agent work
     default_windows: tuple[Window, ...] = (Window(start="09:00", end="12:30"), Window(start="13:30", end="17:30"))
 
     def zone(self) -> ZoneInfo:

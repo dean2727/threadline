@@ -39,6 +39,9 @@ class PromptSubmitted(Payload):
     # A Threadline marker at the start of the prompt: ";;" growth mode on,
     # ";;r" reveal, ";;off" off. Detected by the adapter, which sees the text.
     marker: str | None = None
+    # Slice 4, the fast check: the phrase that makes the prompt ask the agent
+    # for a decision, if one does. Detected by the adapter; never slows the hook.
+    decision_cue: str | None = None
 
 
 @event_type("agent.turn_ended", Kind.FACT)

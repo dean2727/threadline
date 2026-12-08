@@ -1,15 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Block, Today } from '../api/client'
+import { FoundDetails, type Found } from './Queue'
+import { DEMAND, span } from './format'
+import { Popup } from './shared'
 
 type Intention = Today['intentions'][number]
 type Arc = { key: string; kind: string; d: string }
-type Pick = { kind: 'day' } | { kind: 'block'; id: string } | { kind: 'task'; id: string } | null
-
-/** "95" -> "1 h 35". Minutes are your attention, never elapsed or agent time. */
-const span = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`)
+type Pick = { kind: 'day' } | { kind: 'block'; id: string } | { kind: 'task'; id: string } | { kind: 'found'; id: string } | { kind: 'demand'; block: string; id: string } | null
+type DemandNode = Block['demands'][number]
 
 const BASIS: Record<string, string> = { yours: 'your estimate', stated: 'as you said', researched: 'sized from your code', default: 'a default estimate' }
 const STATE: Record<string, string> = { done: 'done', active: 'now', next: 'next', later: 'later' }
+const PLAN_STATE = { done: 'Done', active: 'Now', next: 'Next', later: null }
 const KIND: Record<string, string> = { commitment: 'commitment', optional: 'tentative', development: 'learning' }
 const focus = (b: Block) => b.kind === 'deep' || b.kind === 'development'
 
@@ -21,7 +23,7 @@ function useArcs(today: Today, box: React.RefObject<HTMLDivElement | null>) {
     if (!root) return
     const measure = () => {
       const r = root.getBoundingClientRect()
-      const at = (id: string) => root.querySelector(`[data-leaf="${id}"]`)?.getBoundingClientRect()
+      const at = (id: string) => root.querySelector(`[data-leaf="${CSS.escape(id)}"]`)?.getBoundingClientRect()
       const out: Arc[] = []
       const gutter = parseFloat(getComputedStyle(root).paddingRight) || 0
       today.relations.forEach((rel, n) => {
@@ -42,16 +44,17 @@ function useArcs(today: Today, box: React.RefObject<HTMLDivElement | null>) {
   return arcs
 }
 
-/** The day as a tree: today → blocks → tasks. Each node is just its title;
- *  tapping one opens everything about it. Arcs show what informs what. */
-export function PlanTree({ today, editable = false, onUse, action }: {
+/** The day as a tree of blocks and their intentions, demands and agent windows. */
+export function PlanTree({ today, editable = false, onUse, action, onAct }: {
   today: Today
   editable?: boolean
   onUse?: (i: Intention, minutes: number) => void
   action?: (b: Block, close: () => void) => React.ReactNode
+  onAct?: (type: string, fields: Record<string, unknown>) => Promise<unknown>
 }) {
   const box = useRef<HTMLDivElement>(null)
   const arcs = useArcs(today, box)
+  const markerId = useId()
   const [pick, setPick] = useState<Pick>(null)
   const byId = new Map(today.intentions.map(i => [i.id, i]))
   const f = today.forecast
@@ -61,12 +64,28 @@ export function PlanTree({ today, editable = false, onUse, action }: {
   const label = (i: Intention) => i.label || i.title
   const close = () => setPick(null)
 
+  const foundById = new Map([...today.intentions.flatMap(i => i.found), ...today.found].map(x => [x.id, x]))
+  // Work agents surfaced under a task: small nodes beneath it, so the tree grows as the day reveals work.
+  const sprouts = (i: Intention) => i.found.length > 0 && (
+    <ol className="tree-kids sprouts" aria-label={`Agents found under ${label(i)}`}>
+      {i.found.map(x => (
+        <li key={x.id} className="branch">
+          <button className={`node leaf found ${x.status}`} title={`An agent found this · ${x.thread}`} onClick={() => setPick({ kind: 'found', id: x.id })}>
+            <span className="found-mark" aria-hidden="true">+</span><span>{x.title}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+
   const task = (i: Intention, windowed: boolean) => (
     <li key={i.id} className={`branch ${windowed ? 'windowed' : ''}`}>
       <button data-leaf={i.id} title={i.title} onClick={() => setPick({ kind: 'task', id: i.id })}
         className={`node leaf ${i.origin === 'you' ? 'yours' : 'proposed'} ${i.deferred ? 'dropped' : ''}`}>
-        {label(i)}
+        <span className="node-title">{label(i)}</span>
+        <span className="node-duration">{windowed ? 'Agent window' : span(i.est_min)}</span>
       </button>
+      {sprouts(i)}
     </li>
   )
 
@@ -74,29 +93,29 @@ export function PlanTree({ today, editable = false, onUse, action }: {
     <div className="tree-wrap"><div ref={box} className={`tree ${arcs.length ? 'has-arcs' : ''}`}>
       <svg aria-hidden="true" className="tree-arcs">
         <defs>
-          <marker id="arc-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6f8a6c" /></marker>
-          <marker id="arc-head-after" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#a8813f" /></marker>
+          <marker id={`${markerId}-informs`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6f8a6c" /></marker>
+          <marker id={`${markerId}-after`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#a8813f" /></marker>
         </defs>
-        {arcs.map(a => <path key={a.key} d={a.d} className={a.kind === 'informs' ? 'arc informs' : 'arc after'} markerEnd={`url(#${a.kind === 'informs' ? 'arc-head' : 'arc-head-after'})`} />)}
+        {arcs.map(a => <path key={a.key} d={a.d} className={a.kind === 'informs' ? 'arc informs' : 'arc after'} markerEnd={`url(#${markerId}-${a.kind === 'informs' ? 'informs' : 'after'})`} />)}
       </svg>
       <button className={`node root ${today.blocks.length ? 'has-kids' : ''}`} onClick={() => setPick({ kind: 'day' })}>
-        Today <span>{span(total)}</span>
+        <span className="node-title">Today</span><span className="node-duration">{span(total)}</span>
       </button>
       <ol className="tree-kids" aria-label="Blocks, in order">
         {today.blocks.map(b => {
           const items = b.item_ids.map(id => byId.get(id)).filter((i): i is Intention => !!i)
           const windows = b.window_ids.map(id => byId.get(id)).filter((i): i is Intention => !!i)
-          const leaves = items.length + windows.length
+          const leaves = items.length + windows.length + b.demands.length + b.windows.length
           // A block of one task is drawn as that task: one node, numbered, not a block with a single child.
-          if (focus(b) && items.length === 1 && windows.length === 0) {
+          if (focus(b) && items.length === 1 && windows.length === 0 && !b.demands.length && !b.windows.length) {
             const i = items[0]
             return (
               <li key={b.block_id} className="branch">
                 <button data-leaf={i.id} title={i.title} onClick={() => setPick({ kind: 'task', id: i.id })}
-                  className={`node block solo ${b.state} ${i.origin === 'you' ? 'yours' : 'proposed'} ${i.deferred ? 'dropped' : ''}`}>
-                  <span className="ordinal" aria-hidden="true">{ordinal(b)}</span>
-                  <span>{label(i)}</span>
+                  className={`node block solo ${b.state} ${i.origin === 'you' ? 'yours' : 'proposed'} ${i.deferred ? 'dropped' : ''} ${i.found.length ? 'has-kids' : ''}`}>
+                  <BlockLabel block={b} title={label(i)} showState={today.accepted} />
                 </button>
+                {sprouts(i)}
               </li>
             )
           }
@@ -104,13 +123,28 @@ export function PlanTree({ today, editable = false, onUse, action }: {
             <li key={b.block_id} className="branch">
               <button className={`node block ${b.state} ${focus(b) ? '' : 'minor'} ${leaves ? 'has-kids' : ''}`}
                 onClick={() => setPick({ kind: 'block', id: b.block_id })}>
-                <span className="ordinal" aria-hidden="true">{focus(b) ? ordinal(b) : b.kind === 'dispatch' ? '↯' : '≡'}</span>
-                <span>{b.title}</span>
+                <BlockLabel block={b} title={b.title} showState={today.accepted} />
               </button>
               {leaves > 0 && (
                 <ol className="tree-kids" aria-label={`In ${b.title}`}>
                   {items.map(i => task(i, false))}
+                  {b.demands.map(dm => (
+                    <li key={dm.id} className="branch">
+                      <button className={`node leaf demand ${dm.demand} ${dm.mode}`} title={`${dm.thread}: ${dm.title}`}
+                        onClick={() => setPick({ kind: 'demand', block: b.block_id, id: dm.id })}>
+                        <span className="demand-meta">
+                          <span className="demand-kind">{DEMAND[dm.demand] ?? dm.demand}</span>
+                          {dm.mode === 'growth' && <span>Reason first</span>}
+                          {dm.agent_waiting && <span>Agent waiting</span>}
+                        </span>
+                        <span className="node-title">{dm.title}</span><span className="node-duration">{span(dm.minutes)}</span>
+                      </button>
+                    </li>
+                  ))}
                   {windows.map(i => task(i, true))}
+                  {b.windows.map(w => (
+                    <li key={w} className="branch windowed"><span className="node leaf window-note">{w}</span></li>
+                  ))}
                 </ol>
               )}
             </li>
@@ -121,7 +155,7 @@ export function PlanTree({ today, editable = false, onUse, action }: {
         <p className="tree-legend muted"><span className="swatch informs" /> informs <span className="swatch after" /> comes after</p>
       )}
     </div>
-    <Popup pick={pick} close={close}>
+    <Popup open={!!pick} close={close} label="Attention plan details">
       {pick?.kind === 'day' && <DayDetails today={today} total={total} work={work.length} />}
       {pick?.kind === 'block' && (() => {
         const b = today.blocks.find(x => x.block_id === pick.id)
@@ -136,28 +170,32 @@ export function PlanTree({ today, editable = false, onUse, action }: {
           openBlock={b ? () => setPick({ kind: 'block', id: b.block_id }) : undefined} close={close}
           action={b && solo ? action?.(b, close) : undefined} />
       })()}
+      {pick?.kind === 'demand' && (() => {
+        const b = today.blocks.find(x => x.block_id === pick.block)
+        const dm = b?.demands.find(x => x.id === pick.id)
+        return dm && b && <DemandDetails dm={dm} b={b} item={today.queue.find(q => `d:${q.session_id}` === dm.id)}
+          openBlock={() => setPick({ kind: 'block', id: b.block_id })} />
+      })()}
+      {pick?.kind === 'found' && (() => {
+        const x: Found | undefined = foundById.get(pick.id)
+        const under = x?.under ? byId.get(x.under) : undefined
+        return x && <FoundDetails x={x} under={under ? label(under) : null} onAct={onAct} close={close}
+          openUnder={under ? () => setPick({ kind: 'task', id: under.id }) : undefined} />
+      })()}
     </Popup>
     </div>
   )
 }
 
-/** A modal: Escape, the close button or a tap outside it closes it. */
-function Popup({ pick, close, children }: { pick: Pick; close: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (!d) return
-    if (pick && !d.open) d.showModal()
-    if (!pick && d.open) d.close()
-  }, [pick])
-  return (
-    <dialog ref={ref} className="popup" onClose={close} onClick={e => { if (e.target === ref.current) close() }}>
-      {pick && <div className="popup-body">
-        <button className="popup-close" aria-label="Close" onClick={close}>✕</button>
-        {children}
-      </div>}
-    </dialog>
-  )
+function BlockLabel({ block, title, showState }: { block: Block; title: string; showState: boolean }) {
+  const state = showState && PLAN_STATE[block.state]
+  return <>
+    <span className="node-title">{title}</span>
+    <span className="block-meta">
+      {state && <span className="block-state">{state}</span>}
+      <span className="node-duration">{span(block.minutes)}</span>
+    </span>
+  </>
 }
 
 function List({ title, items, mark }: { title: string; items: string[]; mark: 'done' | 'involves' }) {
@@ -180,7 +218,8 @@ function TaskDetails({ i, block, n, editable, onUse, openBlock, close, action }:
     card?.scrollIntoView({ block: 'center' })
     card?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true })
   }
-  const tags = [found?.project, KIND[i.kind], i.deferred && 'moved to tomorrow', i.efficient && 'efficient mode'].filter((t): t is string => !!t)
+  const due = i.deadline ? `due ${new Date(i.deadline).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${i.owed_to ? ` for ${i.owed_to}` : ''}` : null
+  const tags = [found?.project, KIND[i.kind], due, i.deferred && 'moved to tomorrow', i.efficient && 'efficient mode'].filter((t): t is string => !!t)
   return (
     <>
       {block && (block.item_ids.length + block.window_ids.length > 1
@@ -200,6 +239,7 @@ function TaskDetails({ i, block, n, editable, onUse, openBlock, close, action }:
       )}
       <List title="Done when" items={i.checks} mark="done" />
       <List title="Also involves (you didn’t say)" items={found?.involves ?? []} mark="involves" />
+      <List title="Agents have since found" items={i.found.map(x => `${x.title} · ${span(x.minutes)}${x.status === 'done' ? ' · done' : ''}`)} mark="involves" />
       {i.relates.length > 0 && (
         <section className="pop-part"><h3>Related</h3><ul className="twigs plain">{i.relates.map(x => <li key={x}>{x}</li>)}</ul></section>
       )}
@@ -226,6 +266,7 @@ function BlockDetails({ b, n, byId, label, open, action, accepted }: {
       <p className="pop-crumb static">{n ? `Block ${n}` : b.kind === 'dispatch' ? 'Dispatch' : 'Batch'}{accepted ? ` · ${b.outcome ?? STATE[b.state]}` : ''}</p>
       <h2>{b.title}</h2>
       <p className="pop-min"><strong>{span(b.minutes)}</strong> <span className="muted">of your attention{b.kind === 'development' ? ' · learning' : ''}</span></p>
+      {b.engagement && <p className="pop-why"><strong>{b.engagement}</strong></p>}
       {b.why && <p className="pop-why">{b.why}</p>}
       {!n && b.lines.length > 0 && <p className="pop-why">{b.lines.join(' ')}</p>}
       {items.length > 0 && (
@@ -233,13 +274,41 @@ function BlockDetails({ b, n, byId, label, open, action, accepted }: {
           <ol className="pop-tasks">{items.map(i => <li key={i.id}><button className="text-action" onClick={() => open(i.id)}>{label(i)}</button> <span className="muted">{span(i.est_min)}</span></li>)}</ol>
         </section>
       )}
-      {windows.length > 0 && (
+      {b.demands.length > 0 && (
+        <section className="pop-part"><h3>From your agents</h3>
+          <ul className="pop-tasks">{b.demands.map(dm => <li key={dm.id}><span className="tag">{DEMAND[dm.demand] ?? dm.demand}</span> {dm.title} <span className="muted">{span(dm.minutes)} · {dm.thread}</span></li>)}</ul>
+        </section>
+      )}
+      {(windows.length > 0 || b.windows.length > 0) && (
         <section className="pop-part"><h3>While agents work</h3>
-          <ul className="pop-tasks">{windows.map(i => <li key={i.id}><button className="text-action" onClick={() => open(i.id)}>{label(i)}</button></li>)}</ul>
+          <ul className="pop-tasks">{windows.map(i => <li key={i.id}><button className="text-action" onClick={() => open(i.id)}>{label(i)}</button></li>)}
+            {b.windows.map(w => <li key={w}>{w}</li>)}</ul>
         </section>
       )}
       {b.threads.length > 0 && <p className="pop-why">Threads: {b.threads.join(', ')}</p>}
       {action && <div className="actions">{action}</div>}
+    </>
+  )
+}
+
+function DemandDetails({ dm, b, item, openBlock }: { dm: DemandNode; b: Block; item?: Today['queue'][number]; openBlock: () => void }) {
+  return (
+    <>
+      <button className="pop-crumb" onClick={openBlock}>{b.title}</button>
+      <h2>{dm.title}</h2>
+      <p className="pop-tags">
+        <span className="tag">{DEMAND[dm.demand] ?? dm.demand}</span>
+        {dm.consequential && <span className="tag warn">consequential</span>}
+        {dm.mode === 'growth' && <span className="tag">reason it through first</span>}
+        {dm.agent_waiting && <span className="tag">agent waiting on you</span>}
+        <span className="tag">{dm.thread}</span>
+      </p>
+      <p className="pop-min"><strong>{span(dm.minutes)}</strong> <span className="muted">of your attention{dm.context ? ` · ${dm.context}` : ''}</span></p>
+      {b.engagement && <p className="pop-why">This block: {b.engagement}</p>}
+      {item?.primer && <section className="pop-part think"><h3>{item.concept ? `First, ${item.concept}` : 'Understand this first'}</h3><p>{item.primer}</p></section>}
+      {item?.question && dm.mode === 'growth' && <section className="pop-part think"><h3>Before you read the agent’s answer</h3><p>{item.question}</p></section>}
+      {item?.gap_question && <section className="pop-part"><h3>Check yourself</h3><p>{item.gap_question}</p></section>}
+      {item?.summary && <section className="pop-part"><h3>Where this thread stands</h3><p>{item.summary}</p></section>}
     </>
   )
 }

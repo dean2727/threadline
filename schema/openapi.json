@@ -1,6 +1,66 @@
 {
   "components": {
     "schemas": {
+      "AgentView": {
+        "description": "An agent working now, and what to think about while it does.",
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "expected_min": {
+            "title": "Expected Min",
+            "type": "integer"
+          },
+          "minutes_left": {
+            "title": "Minutes Left",
+            "type": "integer"
+          },
+          "serves": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serves"
+          },
+          "thread": {
+            "title": "Thread",
+            "type": "string"
+          },
+          "while_you_wait": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "While You Wait"
+          }
+        },
+        "required": [
+          "thread",
+          "minutes_left",
+          "expected_min",
+          "serves",
+          "context",
+          "while_you_wait"
+        ],
+        "title": "AgentView",
+        "type": "object"
+      },
       "AnalysisView": {
         "properties": {
           "failed": {
@@ -104,10 +164,31 @@
             ],
             "title": "Context"
           },
+          "demands": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DemandView"
+            },
+            "title": "Demands",
+            "type": "array"
+          },
           "due": {
             "default": false,
             "title": "Due",
             "type": "boolean"
+          },
+          "engagement": {
+            "default": "",
+            "title": "Engagement",
+            "type": "string"
+          },
+          "growth": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Growth",
+            "type": "array"
           },
           "in_agent_windows": {
             "default": [],
@@ -216,6 +297,14 @@
             },
             "title": "Window Ids",
             "type": "array"
+          },
+          "windows": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Windows",
+            "type": "array"
           }
         },
         "required": [
@@ -227,6 +316,69 @@
           "state"
         ],
         "title": "BlockView",
+        "type": "object"
+      },
+      "ChangeView": {
+        "description": "An agent's proposed change to one of your intentions: waits for you.",
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_title": {
+            "title": "Candidate Title",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "string"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "candidate_id",
+          "candidate_title",
+          "field",
+          "proposed",
+          "minutes",
+          "why",
+          "thread"
+        ],
+        "title": "ChangeView",
         "type": "object"
       },
       "CheckpointItem": {
@@ -311,6 +463,60 @@
         "title": "CheckpointView",
         "type": "object"
       },
+      "CommitmentView": {
+        "description": "A commitment read from something you parked. It joins the day when you confirm it.",
+        "properties": {
+          "capture": {
+            "title": "Capture",
+            "type": "string"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "owed_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owed To"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "capture",
+          "title",
+          "owed_to",
+          "deadline",
+          "minutes"
+        ],
+        "title": "CommitmentView",
+        "type": "object"
+      },
       "ConcessionView": {
         "properties": {
           "rung": {
@@ -356,6 +562,180 @@
           "ids"
         ],
         "title": "ContextView",
+        "type": "object"
+      },
+      "DayForecastView": {
+        "description": "The running forecast once the day is under way, as a range.",
+        "properties": {
+          "bottleneck": {
+            "enum": [
+              "none",
+              "time",
+              "chain"
+            ],
+            "title": "Bottleneck",
+            "type": "string"
+          },
+          "calibration": {
+            "title": "Calibration",
+            "type": "number"
+          },
+          "left_min": {
+            "title": "Left Min",
+            "type": "integer"
+          },
+          "need_high": {
+            "title": "Need High",
+            "type": "integer"
+          },
+          "need_low": {
+            "title": "Need Low",
+            "type": "integer"
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/RiskView"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "on_track",
+              "at_risk",
+              "over"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "switch_min": {
+            "title": "Switch Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left_min",
+          "need_low",
+          "need_high",
+          "status",
+          "bottleneck",
+          "risks",
+          "calibration",
+          "switch_min"
+        ],
+        "title": "DayForecastView",
+        "type": "object"
+      },
+      "DemandView": {
+        "description": "Something an agent session needs from your thinking, as a node in the day.",
+        "properties": {
+          "agent_waiting": {
+            "title": "Agent Waiting",
+            "type": "boolean"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept"
+          },
+          "consequential": {
+            "title": "Consequential",
+            "type": "boolean"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "demand": {
+            "title": "Demand",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "thread": {
+            "title": "Thread",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "value": {
+            "default": "none",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "thread",
+          "title",
+          "demand",
+          "minutes",
+          "consequential",
+          "agent_waiting",
+          "mode",
+          "context"
+        ],
+        "title": "DemandView",
+        "type": "object"
+      },
+      "EvalView": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "n",
+          "value",
+          "detail"
+        ],
+        "title": "EvalView",
         "type": "object"
       },
       "ExplainBackView": {
@@ -485,6 +865,101 @@
         "title": "ForecastView",
         "type": "object"
       },
+      "FoundView": {
+        "description": "Work an agent surfaced, under one of your intentions or unplaced.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "thread": {
+            "title": "Thread",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "under": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Under"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "minutes",
+          "why",
+          "under",
+          "thread",
+          "status"
+        ],
+        "title": "FoundView",
+        "type": "object"
+      },
+      "GateView": {
+        "description": "What the gate raised in the active block. Only \"interrupt\" is pushed.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "start_by": {
+            "format": "date-time",
+            "title": "Start By",
+            "type": "string"
+          },
+          "step": {
+            "enum": [
+              "interrupt",
+              "wrap_up"
+            ],
+            "title": "Step",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "step",
+          "title",
+          "reason",
+          "start_by"
+        ],
+        "title": "GateView",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -519,6 +994,18 @@
             ],
             "title": "Context"
           },
+          "deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
           "deferred": {
             "default": false,
             "title": "Deferred",
@@ -543,6 +1030,14 @@
           "est_min": {
             "title": "Est Min",
             "type": "integer"
+          },
+          "found": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FoundView"
+            },
+            "title": "Found",
+            "type": "array"
           },
           "growth_min": {
             "default": 0,
@@ -592,6 +1087,17 @@
             ],
             "title": "Origin",
             "type": "string"
+          },
+          "owed_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owed To"
           },
           "quote": {
             "anyOf": [
@@ -666,6 +1172,231 @@
         "title": "LinkView",
         "type": "object"
       },
+      "MomentView": {
+        "description": "A one-tap question about something you just did.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "question_id": {
+            "title": "Question Id",
+            "type": "string"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread"
+          }
+        },
+        "required": [
+          "id",
+          "question_id",
+          "kind",
+          "thread",
+          "at"
+        ],
+        "title": "MomentView",
+        "type": "object"
+      },
+      "PlacementView": {
+        "properties": {
+          "changes_feasibility": {
+            "title": "Changes Feasibility",
+            "type": "boolean"
+          },
+          "engagement": {
+            "title": "Engagement",
+            "type": "string"
+          },
+          "joins": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joins"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "overlaps_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlaps Agent"
+          },
+          "shorten_current": {
+            "title": "Shorten Current",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "engagement",
+          "minutes",
+          "joins",
+          "overlaps_agent",
+          "changes_feasibility",
+          "shorten_current",
+          "why"
+        ],
+        "title": "PlacementView",
+        "type": "object"
+      },
+      "PredictionView": {
+        "properties": {
+          "graded": {
+            "title": "Graded",
+            "type": "integer"
+          },
+          "predicted": {
+            "title": "Predicted",
+            "type": "number"
+          },
+          "workday": {
+            "format": "date",
+            "title": "Workday",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workday",
+          "predicted",
+          "graded"
+        ],
+        "title": "PredictionView",
+        "type": "object"
+      },
+      "ProfileView": {
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "area",
+          "text",
+          "evidence",
+          "status"
+        ],
+        "title": "ProfileView",
+        "type": "object"
+      },
+      "QuestionExampleView": {
+        "properties": {
+          "fair": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fair"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "sharper": {
+            "title": "Sharper",
+            "type": "string"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "string"
+          },
+          "workday": {
+            "format": "date",
+            "title": "Workday",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "n",
+          "workday",
+          "quote",
+          "score",
+          "strength",
+          "sharper",
+          "fair"
+        ],
+        "title": "QuestionExampleView",
+        "type": "object"
+      },
       "QuestionView": {
         "properties": {
           "id": {
@@ -706,6 +1437,248 @@
           "text"
         ],
         "title": "QuestionView",
+        "type": "object"
+      },
+      "QueueItemView": {
+        "properties": {
+          "agent_waiting": {
+            "title": "Agent Waiting",
+            "type": "boolean"
+          },
+          "artifacts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Artifacts",
+            "type": "array"
+          },
+          "ask": {
+            "title": "Ask",
+            "type": "string"
+          },
+          "better_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Better Question"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concept"
+          },
+          "consequential": {
+            "default": false,
+            "title": "Consequential",
+            "type": "boolean"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "demand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demand"
+          },
+          "effort": {
+            "title": "Effort",
+            "type": "string"
+          },
+          "faculties": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Faculties",
+            "type": "array"
+          },
+          "faculty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faculty"
+          },
+          "gap_question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Question"
+          },
+          "knowledge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Knowledge"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "needs": {
+            "title": "Needs",
+            "type": "string"
+          },
+          "placed_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placed In"
+          },
+          "primer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primer"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "serves": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serves"
+          },
+          "serves_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serves Title"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "thread": {
+            "title": "Thread",
+            "type": "string"
+          },
+          "urgency": {
+            "title": "Urgency",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "thread",
+          "root",
+          "needs",
+          "ask",
+          "minutes",
+          "effort",
+          "urgency",
+          "agent_waiting",
+          "summary",
+          "serves",
+          "serves_title",
+          "value",
+          "question",
+          "knowledge",
+          "mode",
+          "faculties",
+          "since"
+        ],
+        "title": "QueueItemView",
         "type": "object"
       },
       "RelationView": {
@@ -771,6 +1744,80 @@
           "origin"
         ],
         "title": "RelationView",
+        "type": "object"
+      },
+      "ReplanBlockView": {
+        "properties": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "minutes",
+          "items"
+        ],
+        "title": "ReplanBlockView",
+        "type": "object"
+      },
+      "ReplanView": {
+        "description": "An updated rest-of-day, waiting for you. Your plan stands until you take it.",
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/ReplanBlockView"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "concessions": {
+            "items": {
+              "$ref": "#/components/schemas/ConcessionView"
+            },
+            "title": "Concessions",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason",
+          "changes",
+          "concessions",
+          "blocks"
+        ],
+        "title": "ReplanView",
         "type": "object"
       },
       "ResearchView": {
@@ -849,6 +1896,374 @@
         "title": "ResearchView",
         "type": "object"
       },
+      "ReviewDayView": {
+        "properties": {
+          "blocks_finished": {
+            "title": "Blocks Finished",
+            "type": "integer"
+          },
+          "blocks_run": {
+            "title": "Blocks Run",
+            "type": "integer"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "explain_back": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explain Back"
+          },
+          "gates": {
+            "title": "Gates",
+            "type": "integer"
+          },
+          "growth_prompts": {
+            "title": "Growth Prompts",
+            "type": "integer"
+          },
+          "holds": {
+            "title": "Holds",
+            "type": "integer"
+          },
+          "intentions": {
+            "title": "Intentions",
+            "type": "integer"
+          },
+          "questions": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Questions"
+          },
+          "switches": {
+            "title": "Switches",
+            "type": "integer"
+          },
+          "workday": {
+            "format": "date",
+            "title": "Workday",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workday",
+          "condition",
+          "intentions",
+          "completed",
+          "blocks_run",
+          "blocks_finished",
+          "explain_back",
+          "questions",
+          "holds",
+          "switches",
+          "growth_prompts",
+          "gates"
+        ],
+        "title": "ReviewDayView",
+        "type": "object"
+      },
+      "ReviewView": {
+        "description": "A week or a month, with the comparison days alongside.",
+        "properties": {
+          "block_calibration": {
+            "title": "Block Calibration",
+            "type": "number"
+          },
+          "continuity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Continuity"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewDayView"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "estimate_ratio": {
+            "title": "Estimate Ratio",
+            "type": "number"
+          },
+          "evals": {
+            "items": {
+              "$ref": "#/components/schemas/EvalView"
+            },
+            "title": "Evals",
+            "type": "array"
+          },
+          "growth_areas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Growth Areas",
+            "type": "array"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Patterns",
+            "type": "array"
+          },
+          "prediction_bias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prediction Bias"
+          },
+          "predictions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PredictionView"
+            },
+            "title": "Predictions",
+            "type": "array"
+          },
+          "profile": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileView"
+            },
+            "title": "Profile",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionExampleView"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "reflection": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QuestionView"
+            },
+            "title": "Reflection",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "switch_min": {
+            "title": "Switch Min",
+            "type": "integer"
+          },
+          "switch_reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Switch Reasons",
+            "type": "object"
+          },
+          "week": {
+            "default": "",
+            "title": "Week",
+            "type": "string"
+          },
+          "weekly": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AnswerView"
+            },
+            "default": {},
+            "title": "Weekly",
+            "type": "object"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "days",
+          "questions",
+          "patterns",
+          "profile",
+          "growth_areas",
+          "block_calibration",
+          "estimate_ratio",
+          "switch_min",
+          "evals"
+        ],
+        "title": "ReviewView",
+        "type": "object"
+      },
+      "RevisionView": {
+        "description": "A change Threadline made to the living plan, on the record.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "concessions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConcessionView"
+            },
+            "title": "Concessions",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "latest": {
+            "title": "Latest",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/PlacementView"
+            },
+            "title": "Placements",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reverted": {
+            "title": "Reverted",
+            "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "reason",
+          "source",
+          "changes",
+          "note",
+          "placements",
+          "reverted",
+          "latest"
+        ],
+        "title": "RevisionView",
+        "type": "object"
+      },
+      "RiskView": {
+        "description": "A commitment due today that may not land in time.",
+        "properties": {
+          "chain_bound": {
+            "title": "Chain Bound",
+            "type": "boolean"
+          },
+          "deadline": {
+            "format": "date-time",
+            "title": "Deadline",
+            "type": "string"
+          },
+          "finish_high": {
+            "format": "date-time",
+            "title": "Finish High",
+            "type": "string"
+          },
+          "finish_low": {
+            "format": "date-time",
+            "title": "Finish Low",
+            "type": "string"
+          },
+          "heads_up": {
+            "title": "Heads Up",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "owed_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owed To"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "owed_to",
+          "deadline",
+          "finish_low",
+          "finish_high",
+          "heads_up",
+          "chain_bound"
+        ],
+        "title": "RiskView",
+        "type": "object"
+      },
       "SuggestionView": {
         "properties": {
           "candidate_id": {
@@ -915,6 +2330,14 @@
               }
             ]
           },
+          "agents": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AgentView"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
           "analysis": {
             "$ref": "#/components/schemas/AnalysisView"
           },
@@ -936,6 +2359,14 @@
             "title": "Captures",
             "type": "array"
           },
+          "changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChangeView"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "checkpoint": {
             "anyOf": [
               {
@@ -945,6 +2376,14 @@
                 "type": "null"
               }
             ]
+          },
+          "commitments": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CommitmentView"
+            },
+            "title": "Commitments",
+            "type": "array"
           },
           "condition": {
             "anyOf": [
@@ -963,6 +2402,16 @@
             },
             "title": "Contexts",
             "type": "array"
+          },
+          "day_forecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayForecastView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "evening_answers": {
             "additionalProperties": {
@@ -998,6 +2447,22 @@
               }
             ]
           },
+          "found": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FoundView"
+            },
+            "title": "Found",
+            "type": "array"
+          },
+          "gates": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/GateView"
+            },
+            "title": "Gates",
+            "type": "array"
+          },
           "grouping_reviewed": {
             "title": "Grouping Reviewed",
             "type": "boolean"
@@ -1016,8 +2481,31 @@
             "title": "Intentions",
             "type": "array"
           },
+          "later": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Later",
+            "type": "array"
+          },
           "llm_configured": {
             "title": "Llm Configured",
+            "type": "boolean"
+          },
+          "moment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MomentView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthly_due": {
+            "default": false,
+            "title": "Monthly Due",
             "type": "boolean"
           },
           "morning_answers": {
@@ -1101,12 +2589,30 @@
             "title": "Questions",
             "type": "object"
           },
+          "queue": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/QueueItemView"
+            },
+            "title": "Queue",
+            "type": "array"
+          },
           "relations": {
             "items": {
               "$ref": "#/components/schemas/RelationView"
             },
             "title": "Relations",
             "type": "array"
+          },
+          "replan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplanView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "review_note": {
             "anyOf": [
@@ -1118,6 +2624,14 @@
               }
             ],
             "title": "Review Note"
+          },
+          "revisions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RevisionView"
+            },
+            "title": "Revisions",
+            "type": "array"
           },
           "status_line": {
             "title": "Status Line",
@@ -1147,6 +2661,11 @@
             },
             "title": "Unfinished",
             "type": "array"
+          },
+          "weekly_due": {
+            "default": false,
+            "title": "Weekly Due",
+            "type": "boolean"
           },
           "windows": {
             "items": {
@@ -1386,6 +2905,46 @@
           }
         },
         "summary": "Events"
+      }
+    },
+    "/api/review": {
+      "get": {
+        "operationId": "review_api_review_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review"
       }
     },
     "/api/today": {

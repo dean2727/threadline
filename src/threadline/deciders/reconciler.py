@@ -263,6 +263,10 @@ class Reconciler:
                 est_why=" ".join(r.minutes_why.split())[:240],
                 looked_at=_short(r.looked_at, 5, 200),
                 confidence=r.confidence,
+                thinking=r.thinking,
+                develops=r.develops,
+                growth_minutes=max(0, min(90, round(r.growth_minutes / 5) * 5)),
+                growth_why=" ".join((r.growth_why or "").split())[:120] or None,
             )
         # An intention it was asked about and skipped is marked as looked for, so it isn't asked about forever.
         found = (

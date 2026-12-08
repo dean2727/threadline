@@ -1,0 +1,16 @@
+# Monthly, five minutes more than the weekly. Compared against the measured trends.
+
+[[question]]
+id = "monthly.miss.v1"
+text = "If Threadline disappeared tomorrow, what would you miss?"
+kind = "text"
+
+[[question]]
+id = "monthly.growth.v1"
+text = "How much have you grown as a thinker this month?"
+scale = ["Not at all", "A little", "Somewhat", "Clearly", "A great deal"]
+
+[[question]]
+id = "monthly.capability.v1"
+text = "Name a capability you used to struggle with that you now handle."
+kind = "text"

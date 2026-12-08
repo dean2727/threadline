@@ -50,6 +50,20 @@ ACTIONS: dict[str, type[Payload]] = {
         u.EveningStarted,
         u.DayClosed,
         u.CriteriaRegistered,
+        u.ChangeAccepted,
+        u.ChangeDismissed,
+        u.WorkSettled,
+        u.QueueCleared,
+        u.ReplanAccepted,
+        u.ReplanDismissed,
+        u.ReplanReverted,
+        u.CommitmentConfirmed,
+        u.CommitmentDismissed,
+        u.GateAcknowledged,
+        u.OpportunityRated,
+        u.JudgmentRated,
+        u.ProfileAccepted,
+        u.ProfileDismissed,
     )
 }
 
