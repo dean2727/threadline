@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from threadline.contracts.decisions import (
     AnalysisRequested,
@@ -21,9 +21,11 @@ from threadline.contracts.decisions import (
     DayConditionAssigned,
     ForecastComputed,
     GraphProposed,
+    PlannedBlock,
     PlanProposed,
     PromptPolicyEvaluated,
     ProposedLink,
+    ProposedResearch,
     ReflectionSelected,
     ResultSetAside,
 )
@@ -37,6 +39,7 @@ if TYPE_CHECKING:
     from threadline.projections.state import State
 
 DEFAULT_EST = {"intention": 45, "commitment": 60, "optional": 45, "development": 30}
+MAX_CHECKS = 6
 RECORD_CAP = 80
 
 
@@ -49,14 +52,68 @@ class Candidate:
     est_min: int | None
     links: tuple[ProposedLink, ...] = ()
     removed: bool = False
+    checks: tuple[str, ...] = ()  # proposed: what "done" means
+    quote: str | None = None  # the transcript words it came from
+    hedge: str | None = None
+    est_basis: str | None = None  # "stated" when the estimate came from what you said
+    # Yours: set by your corrections, and never overwritten by a proposal.
     user_title: str | None = None
     user_kind: str | None = None
     user_est: int | None = None
     user_removed: bool = False
+    user_checks: tuple[str, ...] | None = None
+    user_grouped: bool = False  # part of a grouping you set or confirmed
+    context: str | None = None  # proposed: the intellectual context shared with other intentions
+    user_context: str | None = None
+    user_context_set: bool = False  # you placed it (possibly on its own: user_context None)
+    research: ProposedResearch | None = None  # what reading the code found; a proposal
+
+    @property
+    def eff_context(self) -> str | None:
+        return self.user_context if self.user_context_set else self.context
+
+    @property
+    def eff_checks(self) -> tuple[str, ...]:
+        """Yours once you set them. Until then: what you said, then what the code adds."""
+        if self.user_checks is not None:
+            return self.user_checks
+        found = self.research.checks if self.research else ()
+        have = {c.casefold() for c in self.checks}
+        return (*self.checks, *(c for c in found if c.casefold() not in have))[:MAX_CHECKS]
+
+    @property
+    def basis(self) -> Literal["yours", "stated", "researched", "default"]:
+        """Where the estimate comes from: yours, stated in the transcript, sized
+        from reading the code, or a default."""
+        if self.user_est:
+            return "yours"
+        if self.est_min and self.est_basis == "stated":
+            return "stated"
+        if not self.est_min and self.research and self.research.est_min:
+            return "researched"
+        return "default"
+
+    @property
+    def yours(self) -> bool:
+        return bool(
+            self.user_grouped
+            or self.user_title
+            or self.user_kind
+            or self.user_est
+            or self.user_checks is not None
+            or self.user_context_set
+        )
 
     @property
     def eff_title(self) -> str:
         return self.user_title or self.title
+
+    @property
+    def eff_label(self) -> str:
+        """The short task title a node shows: a title you wrote, else the
+        planner's short title, else the title."""
+        found = self.research.label if self.research else ""
+        return self.user_title or found or self.title
 
     @property
     def eff_kind(self) -> str:
@@ -64,11 +121,30 @@ class Candidate:
 
     @property
     def eff_est(self) -> int:
-        return self.user_est or self.est_min or DEFAULT_EST.get(self.eff_kind, 45)
+        found = self.research.est_min if self.research else None
+        return self.user_est or self.est_min or found or DEFAULT_EST.get(self.eff_kind, 45)
 
     @property
     def live(self) -> bool:
         return not (self.removed or self.user_removed)
+
+
+@dataclass(frozen=True, slots=True)
+class Relation:
+    """Between two of today's intentions: source informs target, or source
+    depends on target."""
+
+    kind: Literal["informs", "depends_on"]
+    source_id: str
+    target_id: str
+    why: str = ""
+    evidence: str = ""
+    basis: Literal["stated", "inferred"] = "inferred"  # stated: your words say so
+    origin: Literal["you", "proposed"] = "proposed"
+
+
+def pair(a: str, b: str) -> tuple[str, str]:
+    return (a, b) if a <= b else (b, a)
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,7 +193,17 @@ class Day:
     order: tuple[str, ...] = ()
     suggestions: FrozenMap[str, Suggestion] = FrozenMap()
     graph_revision: int = 0
+    grouping_revision: int = 0  # your grouping corrections; a parse that read an older one is set aside
+    grouping_reviewed: bool = False
+    needs_review: bool = False  # the latest proposed grouping is a guess
+    review_note: str | None = None
+    basic: bool = False  # the latest grouping came from rules, not Claude
+    transcripts: tuple[tuple[str, str], ...] = ()  # (submission ID, what you said)
     rejected_links: frozenset[tuple[str, str]] = frozenset()
+    relations: tuple[Relation, ...] = ()  # proposed and yours, between today's intentions
+    unrelated: frozenset[tuple[str, str]] = frozenset()  # pairs you said don't bear on each other
+    planned: tuple[PlannedBlock, ...] = ()  # the day planner's blocks, from reading your code
+    plan_note: str | None = None
     protection: str | None = None
     carry: FrozenMap[str, str] = FrozenMap()
     forecast: ForecastComputed | None = None
@@ -253,7 +339,15 @@ def _submitted(state: State, s: Stored, p: u.IntakeSubmitted) -> State:
     d = _day(state, p.workday)
     if p.submission_id in d.submissions:
         return state
-    return _put(state, replace(d, intake_started=True, submissions=(*d.submissions, p.submission_id)))
+    return _put(
+        state,
+        replace(
+            d,
+            intake_started=True,
+            submissions=(*d.submissions, p.submission_id),
+            transcripts=(*d.transcripts, (p.submission_id, p.transcript)),
+        ),
+    )
 
 
 def _graph(state: State, s: Stored, p: GraphProposed) -> State:
@@ -266,7 +360,19 @@ def _graph(state: State, s: Stored, p: GraphProposed) -> State:
         if c.op == "add" and old is None:
             cands = cands.set(
                 c.candidate_id,
-                Candidate(c.candidate_id, submission, c.title or "Untitled", c.kind or "intention", c.est_min, c.links),
+                Candidate(
+                    c.candidate_id,
+                    submission,
+                    c.title or "Untitled",
+                    c.kind or "intention",
+                    c.est_min,
+                    c.links,
+                    checks=c.checks,
+                    quote=c.quote,
+                    hedge=c.hedge,
+                    est_basis=c.est_basis,
+                    context=c.context,
+                ),
             )
             order = (*order, c.candidate_id)
         elif old is not None and c.op == "remove":
@@ -279,7 +385,12 @@ def _graph(state: State, s: Stored, p: GraphProposed) -> State:
                     title=c.title or old.title,
                     kind=c.kind or old.kind,
                     est_min=c.est_min if c.est_min is not None else old.est_min,
+                    est_basis=c.est_basis if c.est_min is not None else old.est_basis,
                     links=c.links or old.links,
+                    checks=c.checks or old.checks,
+                    quote=c.quote or old.quote,
+                    hedge=c.hedge if c.kind else old.hedge,
+                    context=c.context or old.context,
                     removed=False,
                 ),
             )
@@ -290,8 +401,99 @@ def _graph(state: State, s: Stored, p: GraphProposed) -> State:
                 g.suggestion_id,
                 Suggestion(g.suggestion_id, g.kind, g.candidate_id, g.target_id, g.text, g.why, g.minutes),
             )
-    rev = d.graph_revision + (1 if req is not None and req.analyzer == "intent_parser" else 0)
-    return _put(state, replace(d, candidates=cands, order=order, suggestions=sugg, graph_revision=rev))
+    for r in p.research:
+        old = cands.get(r.candidate_id)
+        if old is not None:
+            cands = cands.set(r.candidate_id, replace(old, research=r))
+    kept = d.relations
+    if p.planned:
+        # The planner decided the blocks: each one becomes a context (its title
+        # when it holds several intentions), in the planner's order. A context
+        # you set yourself still wins (see ``Candidate.eff_context``), and so do
+        # relations you stated; earlier inferred relations give way to its own.
+        sequence: list[str] = []
+        for b in p.planned:
+            members = [cid for cid in b.candidate_ids if cid in cands]
+            for cid in members:
+                cands = cands.set(cid, replace(cands[cid], context=b.title if len(members) > 1 else None))
+            sequence += members
+        order = (*sequence, *(cid for cid in order if cid not in sequence))
+        kept = tuple(r for r in d.relations if r.origin == "you" or r.basis == "stated")
+        d = replace(d, planned=p.planned, plan_note=p.plan_note)
+    known = {(r.kind, r.source_id, r.target_id) for r in kept}
+    added = tuple(
+        Relation(r.kind, r.source_id, r.target_id, r.why, r.evidence, r.basis)
+        for r in p.relations
+        if (r.kind, r.source_id, r.target_id) not in known
+    )
+    d = replace(d, relations=(*kept, *added))
+    from_parse = req is not None and req.analyzer == "intent_parser"
+    d = replace(
+        d, candidates=cands, order=order, suggestions=sugg, graph_revision=d.graph_revision + (1 if from_parse else 0)
+    )
+    if from_parse:
+        d = replace(d, needs_review=p.needs_review, review_note=p.review_note, basic=p.basic, grouping_reviewed=False)
+    return _put(state, d)
+
+
+def _context_set(state: State, s: Stored, p: u.ContextSet) -> State:
+    name = (p.context or "").strip() or None
+    return _with_candidate(state, p.workday, p.candidate_id, user_context=name, user_context_set=True)
+
+
+def _relation_rejected(state: State, s: Stored, p: u.RelationRejected) -> State:
+    d = _day(state, p.workday)
+    key = pair(p.source_id, p.target_id)
+    kept = tuple(r for r in d.relations if not (r.origin == "you" and pair(r.source_id, r.target_id) == key))
+    return _put(state, replace(d, relations=kept, unrelated=d.unrelated | {key}))
+
+
+def _relation_added(state: State, s: Stored, p: u.RelationAdded) -> State:
+    d = _day(state, p.workday)
+    if p.source_id == p.target_id or p.source_id not in d.candidates or p.target_id not in d.candidates:
+        return state
+    key = pair(p.source_id, p.target_id)
+    kept = tuple(r for r in d.relations if not (r.origin == "you" and pair(r.source_id, r.target_id) == key))
+    mine = Relation(p.kind, p.source_id, p.target_id, basis="stated", origin="you")
+    return _put(state, replace(d, relations=(*kept, mine), unrelated=d.unrelated - {key}))
+
+
+def _grouping(state: State, s: Stored, p: u.GroupingSet) -> State:
+    """Your grouping replaces the proposal: listed candidates take your titles,
+    kinds and checks; candidates you left out are removed."""
+    d = _day(state, p.workday)
+    cands = d.candidates
+    listed = [g.candidate_id for g in p.groups]
+    for cid, c in d.candidates.items():
+        if cid not in listed and c.live:
+            cands = cands.set(cid, replace(c, user_removed=True))
+    for g in p.groups:
+        c = cands.get(g.candidate_id) or Candidate(g.candidate_id, "yours", g.title, g.kind, None)
+        cands = cands.set(
+            g.candidate_id,
+            replace(
+                c,
+                user_title=g.title,
+                user_kind=g.kind,
+                user_checks=g.checks,
+                user_removed=False,
+                removed=False,
+                user_est=g.est_min or c.user_est,
+                user_grouped=True,
+            ),
+        )
+    order = tuple(listed) + tuple(cid for cid in d.order if cid not in listed)
+    return _put(
+        state,
+        replace(
+            d,
+            candidates=cands,
+            order=order,
+            grouping_revision=d.grouping_revision + 1,
+            grouping_reviewed=True,
+            needs_review=False,
+        ),
+    )
 
 
 def _with_candidate(state: State, workday: date, cid: str, **changes: Any) -> State:
@@ -457,7 +659,12 @@ def _completed(state: State, s: Stored, p: u.CheckpointCompleted) -> State:
         if o is None:
             continue
         o = replace(o, threads=o.threads | run.threads)
-        if p.outcome == "finished" and b is not None and len(b.objective_ids) == 1:
+        done = (
+            oid in p.completed_ids
+            if p.completed_ids is not None
+            else (p.outcome == "finished" and b is not None and len(b.objective_ids) == 1)
+        )
+        if done:
             o = replace(o, status="completed")
         elif p.resume_note:
             o = replace(o, resume_note=p.resume_note)
@@ -548,6 +755,10 @@ _HANDLERS: dict[type, Any] = {
     u.CandidateKindChanged: _kind,
     u.CandidateEdited: _edited,
     u.CandidateRemoved: _removed,
+    u.GroupingSet: _grouping,
+    u.ContextSet: _context_set,
+    u.RelationRejected: _relation_rejected,
+    u.RelationAdded: _relation_added,
     u.SuggestionAccepted: _suggestion("accepted"),
     u.SuggestionDismissed: _suggestion("dismissed"),
     u.CarryoverDecided: _carry,

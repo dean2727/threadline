@@ -30,7 +30,7 @@ export default function App() {
       <footer className="session-footer"><details><summary>Session details{!today.llm_configured && ' · Basic mode'}</summary>
         <p>{today.status_line}</p>
         {today.condition && <p>{today.condition[0].toUpperCase() + today.condition.slice(1)} day</p>}
-        {!today.llm_configured && <p>Basic mode uses keyword matches. Connect Claude with <code>uv run threadline llm set-key</code> for growth suggestions and recall feedback.</p>}
+        {!today.llm_configured && <p>Basic mode uses keyword matches and reads none of your code. Sign in to Claude Code on this Mac (<code>claude</code>), or save an API key with <code>uv run threadline llm set-key</code>.</p>}
       </details></footer>
     </div>
   )

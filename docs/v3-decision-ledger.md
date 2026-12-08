@@ -88,11 +88,36 @@
 - A34 Fixed items are versioned like prompts. Skips are allowed and logged, and the skip rate is the burden signal. Trends are shown weekly, not live.
 - A35 Signals inferred from logs replace the faculty checklists, the alignment question, the agent-window question and the satisfaction-with-output question.
 
+## Established by the user after slice 1 (2026-12-01)
+- E23 Intentions named on the same morning can belong to one intellectual context, and should be orchestrated together. The example: reviewing a classifier's architecture, improving its evaluation pipeline, and learning how to measure classification accuracy are one block (review, then the pipeline, with the accuracy study in the agent windows), not three.
+
+## Claude's amendments from E23 (the user may reject any)
+- A36 Affinity has two sources (amends R4). Intellectual affinity comes from what the user says at intake: "informs", "depends on" and "same context", each with a reason and any supporting words of theirs. Artifact affinity is still estimated from files and threads, and still belongs to slice 3.
+- A37 Relationships between intentions are interpretations. They are proposed, never applied silently to objectives, and the user's corrections are authoritative: a pair the user calls unrelated is never proposed again that day, and a context the user sets is never overridden.
+- A38 Without Claude, intentions are grouped only on clear overlap (a shared project name, or a distinctive shared term), and no "informs" or "depends on" relationship is claimed.
+- A39 The block planner makes one block per shared context, in dependency order. Learning that shares a context with work goes in the agent windows of the work it informs and takes no time of its own in the forecast. A context longer than the maximum block length continues in the next block.
+- A40 A block that holds several intentions is checked in per intention: the user says which are finished, and the rest carry forward.
+- A41 Build order: grouping by intellectual context moves from slice 3 to slice 1. Hypothesis 10 is added to architecture v3.
+
+## Established by the user after the first real days (2026-12-08)
+- E24 What the user says in the morning is shorter than the work. They leave out details and often don't realise how much an intention involves. So after intake an LLM forms the day's blocks, not rules: it first reads the relevant code on the user's Mac, then says what each intention involves, what done means, how many minutes of the user's attention it takes, and what informs what.
+- E25 The proposed day is shown as a tree (today, its blocks, their intentions), not as a list.
+
+## Claude's amendments from E24 and E25 (the user may reject any)
+- A42 A day planner runs after every parse of an intake. It is an analyzer like the others (logged request, versioned prompt, provenance, stale results set aside), with one difference: it may read code, through read-only tools limited to the folders of the user's projects. Secret files are never read, and nothing it reads is stored; only its conclusions are.
+- A43 Without an API key, analyses run through Claude Code signed in as the user, on their subscription. This also ends basic mode for the intent parser on a machine where Claude Code is signed in. Threadline's own runs load no user settings, so they fire no hooks and are never recorded as the user's work.
+- A44 Everything the planner returns is a proposal (extends A37). The user's estimate, checks, context, relations and rejected pairs take precedence, and a title the user wrote is never proposed over. Once the user accepts a plan, the planner can add what it found but can no longer change the plan.
+- A45 An estimate sized from reading the code counts as a basis for a firm forecast, like one the user stated or set (amends the slice 1 rule that only those two count). When the user's own number is much smaller than what the code suggests, the difference is shown and the user's number stands.
+- A46 The planner's blocks replace relationship-driven grouping for that day (amends A39): its blocks are the contexts and their order. A relation the user adds still merges two contexts. The block planner still decides time: what is timed, what fills agent windows, and that no block exceeds the maximum.
+- A47 An intention longer than one block is scheduled for one block that day, and the forecast counts that block, not the whole estimate. The rest carries over.
+- A48 Hypothesis 11 is added to architecture v3.
+
 ## Authority map (draft)
 - Queue: decide and log.
 - Work model: decide and log, objectives excluded.
 - Day forecast: decide and log; surfaced only through the gate or at checkpoints.
 - Next block: propose; acceptance covers the bundled concessions.
+- Relationships between intentions: propose; the user's rejections and additions are authoritative (A37).
 - Active block: changed only through the gate or a pre-agreed time box.
 - Objectives: always needs the user's consent (includes rung 5).
 - Mode downgrades: default for routine work, or bundled into a proposal, or at a time box.

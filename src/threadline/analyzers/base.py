@@ -21,6 +21,11 @@ class LLMRequest:
     max_tokens: int
     system: str
     user: str
+    # Read-only tools the model may use on this machine, and the folders they
+    # are limited to. Only a request that reads code sets these.
+    tools: tuple[str, ...] = ()
+    dirs: tuple[str, ...] = ()
+    timeout_s: int = 180
 
 
 class Analyzer(Protocol):

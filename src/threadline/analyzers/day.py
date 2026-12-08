@@ -1,4 +1,4 @@
-"""The four slice 1 analyzers: intent parser, plan proposer, block exercise,
+"""The analyzers: intent parser, day planner, plan proposer, block exercise,
 explain-back grader."""
 
 from __future__ import annotations
@@ -10,15 +10,17 @@ from typing import Any
 
 from threadline.analyzers.base import ContentReader, LLMRequest, excerpts, redact
 from threadline.contracts.interpretations import (
-    CandidateOp,
+    DayPlanned,
     ExerciseGenerated,
     ExerciseOutput,
     ExplainBackGraded,
     GradeOutput,
+    IntentionOut,
     IntentOutput,
     IntentParsed,
     LinkOut,
     PlanDrafted,
+    PlannerOutput,
     PlanOutput,
     SuggestionOut,
 )
@@ -53,9 +55,167 @@ def _words(text: str) -> set[str]:
     return {w for w in _WORD.findall(text.lower()) if w not in _STOP}
 
 
+# --- basic mode: grouping by rules -------------------------------------------------
+# Dictation often has no punctuation, so sentences alone don't separate
+# intentions. These spoken cues usually start a new intention or a check.
+_NEW_INTENTION = (
+    r"besides that|apart from that|other than that|on top of that|after that|and then|and also|also|plus|"
+    r"another thing|and finally|finally|and perhaps|perhaps|and maybe|maybe|"
+    r"i want to|i'd like to|i would like to|i need to|i have to|i should|i'm going to|i plan to|i hope to|"
+    r"i also want to|i'd also like to|today i want to|today i'd like to"
+)
+_CHECK = r"and make sure|make sure|and check that|check that|and verify|verify that|and confirm|confirm that|and ensure|ensure that|so that"
+_CUES = re.compile(rf"\b(?:{_CHECK}|{_NEW_INTENTION})\b", re.I)
+_CHECK_START = re.compile(rf"^(?:{_CHECK})\b", re.I)
+_LEAD = re.compile(
+    rf"^(?:(?:{_NEW_INTENTION}|first thing|first off|first|to start|to begin|right|today|and|so|then|oh|ok|okay)\b[\s,]*)+",
+    re.I,
+)
+_HEDGE = re.compile(r"\b(perhaps|maybe|if there'?s time|if i get to it|ideally|might)\b|(?<!\bsee )\bif i can\b", re.I)
+_DEVELOP = re.compile(r"\b(understand|learn|study|figure out how|get better at)\b", re.I)
+_DEADLINE = re.compile(
+    r"\b(by|before|due)\s+(\d|noon|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|eod|end of)", re.I
+)
+_DEPENDS = re.compile(r"\b([A-Z][a-z]+)\s+(needs?|is waiting|asked|expects)\b|\bpromised\b|\bfor ([A-Z][a-z]+)\b")
+_DAYS = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Today", "Tomorrow"}
+TITLE_WORDS = 14
+
+
+def _fragments(transcript: str) -> tuple[list[str], bool]:
+    """Split into clauses. Returns them and whether any split relied on spoken
+    cues rather than punctuation (a guess the person should review)."""
+    out, guessed = [], False
+    for sentence in re.split(r"\n+|(?<=[.!?;])\s+", transcript.strip()):
+        sentence = sentence.strip(" ,;-")
+        if not sentence:
+            continue
+        cuts = [m.start() for m in _CUES.finditer(sentence) if m.start() > 0]
+        pieces, last = [], 0
+        for c in cuts:
+            pieces.append(sentence[last:c])
+            last = c
+        pieces.append(sentence[last:])
+        merged: list[str] = []
+        carry = ""
+        for piece in pieces:
+            text = carry + piece
+            if not _LEAD.sub("", text).strip(" ,"):
+                carry = text  # only cue words or filler ("first thing"): join with what follows
+                continue
+            carry = ""
+            merged.append(text.strip(" ,;-"))
+        if carry and merged:
+            merged[-1] += " " + carry.strip()
+        guessed = guessed or len(merged) > 1
+        out.extend(merged)
+    return out, guessed
+
+
+_TRAIL = re.compile(r"(?:[\s,]+(?:then|and|so|also|plus|but|or))+$", re.I)
+
+
+def _clean(fragment: str) -> str:
+    text = _TRAIL.sub("", _LEAD.sub("", fragment).strip(" ,.;-")).strip(" ,.;-")
+    return text[:1].upper() + text[1:]
+
+
+def _title(text: str) -> str:
+    words = text.split()
+    return text if len(words) <= TITLE_WORDS else " ".join(words[:TITLE_WORDS]) + "…"
+
+
+def _commitment(fragment: str) -> bool:
+    """Someone else depends on it by a deadline. A day alone ("for Monday") isn't a person."""
+    if not _DEADLINE.search(fragment):
+        return False
+    return any(
+        name and name not in _DAYS for m in _DEPENDS.finditer(fragment) for name in (m.group(1) or m.group(3) or "x",)
+    )
+
+
+# Long words that say nothing about the subject, so sharing one isn't overlap.
+_GENERIC_LONG = {
+    "understand", "understanding", "investigate", "investigation", "implement", "implementation", "integration",
+    "integrate", "development", "developing", "architecture", "intention", "intentions", "something", "everything",
+    "different", "important", "available", "documentation", "improvement", "improving", "experiment", "experiments",
+    "requirements", "performance", "evaluation", "configuration", "management", "discussion", "presentation",
+    "yesterday", "tomorrow", "afternoon", "prepared", "preparing", "following", "including", "probably", "certainly",
+    "essentially", "basically", "generally", "currently", "especially", "eventually", "additional", "necessary",
+    "potential", "potentially", "continuing", "continue", "accomplish", "completed", "completing", "reviewing",
+}  # fmt: skip
+
+
+def _subject_terms(text: str, projects: list[str]) -> tuple[dict[str, str], set[str]]:
+    """Names (capitalised mid-sentence, or a known project) and long distinctive words."""
+    known = {p.casefold(): p for p in projects}
+    names: dict[str, str] = {}
+    for i, raw in enumerate(text.split()):
+        word = re.sub(r"[’']s$", "", raw.strip('.,;:!?()"“”…'))
+        low = word.casefold()
+        if low in known or (i > 0 and len(word) >= 3 and word[:1].isupper() and word not in _DAYS and low not in _STOP):
+            names.setdefault(low, word)
+    long_words = {w for w in re.findall(r"[a-z]{9,}", text.lower()) if w not in _GENERIC_LONG}
+    return names, long_words - set(names)
+
+
+def _shared_contexts(
+    titles: list[str], existing: list[dict[str, Any]], projects: list[str]
+) -> tuple[dict[int, str], dict[str, str]]:
+    """Basic mode's context guess: intentions share a context only on clear
+    overlap, a shared name or a long distinctive word. Returns names for the new
+    intentions (by position) and for existing candidates that lack one (by ID)."""
+    nodes = [(None, t, None) for t in titles] + [(c["id"], c["title"], c.get("context")) for c in existing]
+    terms = [_subject_terms(t, projects) for _, t, _ in nodes]
+    parent = list(range(len(nodes)))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(len(nodes)):
+        for j in range(i + 1, len(nodes)):
+            if i >= len(titles) and j >= len(titles):
+                continue  # never regroup earlier intentions among themselves
+            if set(terms[i][0]) & set(terms[j][0]) or terms[i][1] & terms[j][1]:
+                parent[find(j)] = find(i)
+    groups: dict[int, list[int]] = {}
+    for i in range(len(nodes)):
+        groups.setdefault(find(i), []).append(i)
+    new: dict[int, str] = {}
+    old: dict[str, str] = {}
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        name = next((nodes[m][2] for m in members if nodes[m][2]), None)
+        if name is None:
+            counts: dict[str, int] = {}
+            for m in members:
+                for low in terms[m][0]:
+                    counts[low] = counts.get(low, 0) + 1
+            shared = [low for low, n in counts.items() if n > 1]
+            if shared:
+                best = max(shared, key=lambda low: counts[low])
+                name = next(terms[m][0][best] for m in members if best in terms[m][0])
+            else:
+                words = set.intersection(*(terms[m][1] for m in members)) or set().union(
+                    *(terms[m][1] for m in members)
+                )
+                name = sorted(words, key=len, reverse=True)[0].capitalize() if words else None
+        if name is None:
+            continue
+        for m in members:
+            if m < len(titles):
+                new[m] = name
+            elif not nodes[m][2] and (cid := nodes[m][0]):
+                old[cid] = name
+    return new, old
+
+
 class IntentParser:
     name = "intent_parser"
-    prompt = "v1"
+    prompt = "v3"
     output = IntentOutput
     needs_llm = False
 
@@ -64,48 +224,152 @@ class IntentParser:
             "transcript": redact(data["transcript"]),
             "candidates": data.get("candidates", []),
             "unfinished": data.get("unfinished", []),
+            "context": data.get("context", {}),
         }
         return LLMRequest(
             role="analyzer",
-            effort="low",
-            max_tokens=4000,
+            effort="medium",
+            max_tokens=6000,
             system=template,
             user=json.dumps(body, indent=1, ensure_ascii=False),
         )
 
     def fallback(self, data: dict[str, Any]) -> IntentOutput:
-        """Without Claude: one intention per sentence, keyword kinds, word-overlap links."""
-        parts = [s.strip(" ,;-") for s in re.split(r"\n+|(?<=[.!?])\s+", data["transcript"]) if s.strip(" ,;-")]
-        ops = []
-        for i, s in enumerate(parts, 1):
-            low = s.lower()
+        """Without Claude: split at punctuation and spoken cues, keep "make sure…"
+        clauses as checks of the intention before them, scope hedges to their
+        own clause, and say when the split is a guess."""
+        transcript = data["transcript"]
+        fragments, guessed = _fragments(transcript)
+        intentions: list[dict[str, Any]] = []
+        for frag in fragments:
+            text = _clean(frag)
+            if not text:
+                continue
+            if _CHECK_START.match(frag.strip()) and intentions:
+                intentions[-1]["checks"].append(text)
+                intentions[-1]["quote"] += " " + frag
+                continue
+            hedge = _HEDGE.search(frag)
             kind = (
                 "development"
-                if re.search(r"\b(understand|learn|study|figure out how|get better at)\b", low)
+                if _DEVELOP.search(frag)
                 else "optional"
-                if re.search(r"\b(if there'?s time|maybe|ideally|if i can)\b", low)
+                if hedge
                 else "commitment"
-                if re.search(r"\b(needs?|promised|by \d|due)\b", low) and re.search(r"\b[A-Z][a-z]+\b", s[1:])
+                if _commitment(frag)
                 else "intention"
             )
-            title = re.sub(r"^(and|also|oh|ok|so|then)[, ]+", "", s, flags=re.I)
-            title = re.sub(r"^(i want to|i'd like to|i need to|i should|i'll|really)\s+", "", title, flags=re.I).rstrip(
-                ".!"
-            )
+            title = _HEDGE.sub("", text).strip(" ,") if kind == "optional" else text
             links = []
             for o in data.get("unfinished", []):
-                shared = _words(s) & _words(o["title"] + " " + (o.get("resume_note") or ""))
-                if len(shared) >= 2 or (len(shared) == 1 and len(_words(o["title"])) == 1):
-                    links.append(LinkOut(target_id=o["id"], why=f'shares "{sorted(shared)[0]}" (matched by keyword)'))
-            ops.append(
-                CandidateOp(
-                    op="add", ref=f"n{i}", title=title[:1].upper() + title[1:], kind=kind, links=tuple(links[:1])
-                )
+                shared = _words(frag) & _words(o["title"] + " " + (o.get("resume_note") or ""))
+                if len(shared) >= 2:
+                    links.append(
+                        LinkOut(target_id=o["id"], why=f"both mention {', '.join(sorted(shared)[:2])}", evidence=frag)
+                    )
+            intentions.append(
+                {
+                    "title": _title(title[:1].upper() + title[1:]),
+                    "kind": kind,
+                    "checks": [],
+                    "quote": frag,
+                    "hedge": hedge.group(0) if hedge and kind == "optional" else None,
+                    "links": links[:1],
+                }
             )
-        return IntentOutput(ops=tuple(ops))
+        long_single = len(intentions) == 1 and len(transcript.split()) > 25
+        unpunctuated = not re.search(r"[.!?;\n]", transcript.strip().rstrip(".!?")) and len(transcript.split()) > 20
+        needs_review = guessed or long_single or unpunctuated
+        note = None
+        if needs_review:
+            note = (
+                "Dictated without punctuation, so this split is a guess. Check which details belong together."
+                if unpunctuated or guessed
+                else "This may be more than one intention. Split it if so."
+            )
+        existing = data.get("candidates", [])
+        projects = data.get("context", {}).get("projects", [])
+        new_ctx, old_ctx = _shared_contexts([it["title"] for it in intentions], existing, projects)
+        out = [
+            IntentionOut(
+                op="add",
+                ref=f"n{i}",
+                title=it["title"],
+                kind=it["kind"],
+                hedge=it["hedge"],
+                checks=tuple(it["checks"]),
+                quote=it["quote"],
+                links=tuple(it["links"]),
+                context=new_ctx.get(i - 1),
+            )
+            for i, it in enumerate(intentions, 1)
+        ]
+        # An earlier intention that a new one clearly belongs with gets the shared name too.
+        out += [IntentionOut(op="update", ref=cid, context=name) for cid, name in old_ctx.items()]
+        return IntentOutput(
+            intentions=tuple(out),
+            needs_review=needs_review,
+            review_note=note,
+        )
 
     def to_payload(self, request_id: str, subject: str, output: IntentOutput) -> IntentParsed:
-        return IntentParsed(request_id=request_id, ops=output.ops)
+        return IntentParsed(
+            request_id=request_id,
+            intentions=output.intentions,
+            relations=output.relations,
+            needs_review=output.needs_review,
+            review_note=output.review_note,
+        )
+
+
+class DayPlanner:
+    """Reads the code today's intentions are about, then proposes what each
+    involves, what done means, the minutes it takes and the day's blocks.
+
+    ``research`` asks the runner to add the folders it may read ("projects")
+    to the input; they are found on this machine, which an analyzer can't do.
+    """
+
+    name = "day_planner"
+    prompt = "v2"
+    output = PlannerOutput
+    needs_llm = False
+    research = True
+
+    def render(self, data: dict[str, Any], template: str, content: ContentReader) -> LLMRequest:
+        projects = data.get("projects", [])
+        dirs = tuple(dict.fromkeys(path for p in projects for path in p.get("paths", [])))
+        body = {
+            "said": [redact(t) for t in data.get("said", [])],
+            "intentions": data.get("intentions", []),
+            "relations": data.get("relations", []),
+            "unrelated": data.get("unrelated", []),
+            "projects": projects,
+            "rules": data.get("rules", {}),
+        }
+        return LLMRequest(
+            role="analyzer",
+            effort="medium",
+            max_tokens=8000,
+            system=template,
+            user=json.dumps(body, indent=1, ensure_ascii=False),
+            tools=("Read", "Grep", "Glob") if dirs else (),
+            dirs=dirs,
+            timeout_s=600,
+        )
+
+    def fallback(self, data: dict[str, Any]) -> PlannerOutput:
+        """Without Claude nothing can be read, and rules don't guess at code."""
+        return PlannerOutput(intentions=())
+
+    def to_payload(self, request_id: str, subject: str, output: PlannerOutput) -> DayPlanned:
+        return DayPlanned(
+            request_id=request_id,
+            intentions=output.intentions,
+            relations=output.relations,
+            blocks=output.blocks,
+            note=output.note,
+        )
 
 
 class PlanProposer:
@@ -201,4 +465,4 @@ class ExplainBackGrader:
         )
 
 
-ANALYZERS = {a.name: a for a in (IntentParser(), PlanProposer(), BlockExercise(), ExplainBackGrader())}
+ANALYZERS = {a.name: a for a in (IntentParser(), DayPlanner(), PlanProposer(), BlockExercise(), ExplainBackGrader())}

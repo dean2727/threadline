@@ -1,25 +1,29 @@
-"""The crude block planner: priority and dependency order, fixed block lengths.
+"""The block planner: one block per intellectual context, in priority and
+dependency order.
 
 Dispatch first when agents are waiting on you, then the first deep block, a
-batch block, and the rest. Block IDs are stable across re-proposals, so a block
-you started keeps its identity.
+batch block, and the rest. Which intentions share a block, and which learning
+fills agent windows, is decided in ``contexts.layout``. Block IDs are stable
+across re-proposals, so a block you started keeps its identity.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
-from threadline.contracts.decisions import Block, BlockKind, ForecastComputed, PlanProposed
+from threadline.contracts.decisions import Block, ForecastComputed, PlanProposed
 from threadline.contracts.envelope import Payload, Stored
 from threadline.contracts.identity import derived_id
+from threadline.deciders.contexts import Group, layout
 from threadline.deciders.rules import DayRules
-from threadline.projections.selectors import live_candidates, thread_label, waiting_threads
+from threadline.projections.day import Candidate
+from threadline.projections.selectors import planned_why, thread_label, waiting_threads
 from threadline.projections.state import State
 
 
 class BlockPlanner:
     name = "block_planner"
-    version = "1"
+    version = "5"
     triggers = frozenset({"forecast.computed"})
     reacts_to_late = True
 
@@ -35,87 +39,83 @@ class BlockPlanner:
             return ()
         d = state.days[f.workday]
         wid = f.workday.isoformat()
-        cands = [c for c in live_candidates(d) if c.candidate_id not in f.deferred]
-        rank = {"commitment": 0}
-        cands.sort(
-            key=lambda c: (
-                rank.get(c.eff_kind, 2) if c.candidate_id != d.protection else 1,
-                d.order.index(c.candidate_id),
-            )
-        )
         accepted = [g for g in d.suggestions.values() if g.status == "accepted"]
-        concurrent = {g.candidate_id for g in accepted if g.kind == "concurrent" and g.candidate_id}
+        groups = layout(d, f.deferred, settings, f.efficient)
 
         blocks: list[Block] = []
         waiting = waiting_threads(state, trigger.recorded_at)
         if waiting:
+            # An agent that finished a turn may or may not need you; nothing here
+            # knows of a decision blocking one (that needs demand analysis).
             labels = ", ".join(thread_label(state, t) for t in waiting[:4])
             blocks.append(
                 Block(
                     block_id=str(derived_id("block", wid, "dispatch")),
                     kind="dispatch",
-                    title="Dispatch",
+                    title="Check finished agents",
                     minutes=settings.dispatch_min,
                     threads=waiting,
-                    lines=(f"Quick decisions that unblock agents: {labels}",),
+                    lines=(f"Finished a turn: {labels}. Not known to be waiting on a decision.",),
+                    agents_finished=waiting,
+                    agents_blocked=(),
                 )
             )
-        deep = [c for c in cands if c.eff_kind != "development"]
-        dev = [c for c in cands if c.eff_kind == "development" and (c.candidate_id not in concurrent or not deep)]
 
-        def make(c, kind: BlockKind) -> Block:
-            growth = tuple(g.text for g in accepted if g.kind == "growth" and g.candidate_id == c.candidate_id)
-            premium = (
-                0
-                if c.candidate_id in f.efficient
-                else sum(g.minutes for g in accepted if g.kind == "growth" and g.candidate_id == c.candidate_id)
-            )
-            lines = []
-            if c.eff_kind == "commitment":
-                lines.append("commitment")
-            lines += [f"growth mode: {t}" for t in growth] if c.candidate_id not in f.efficient else ["efficient mode"]
+        def growth_for(c: Candidate) -> tuple[str, ...]:
+            return tuple(g.text for g in accepted if g.kind == "growth" and g.candidate_id == c.candidate_id)
+
+        def make(g: Group) -> Block:
+            members = (*g.work, *g.concurrent)
+            growth = tuple(t for c in g.work if c.candidate_id not in f.efficient for t in growth_for(c))
+            lines: list[str] = []
+            if len(members) == 1 and g.parts == 1:
+                c = g.work[0]
+                title = c.eff_label
+                if c.eff_kind == "commitment":
+                    lines.append("commitment")
+                if c.eff_checks:
+                    lines.append(f"done when: {'; '.join(c.eff_checks)}")
+            else:
+                title = g.name or f"{g.work[0].eff_title} and {len(members) - 1} related"
+                if g.parts > 1:
+                    title += f" ({g.part + 1} of {g.parts})"
+                lines.append(("in order: " if len(g.work) > 1 else "") + "; ".join(c.eff_label for c in g.work))
+                if len(g.work) == 1 and g.work[0].eff_checks:
+                    lines.append(f"done when: {'; '.join(g.work[0].eff_checks)}")
+                if g.concurrent:
+                    lines.append(f"while agents work: {', '.join(c.eff_label for c in g.concurrent)}")
+                if any(c.eff_kind == "commitment" for c in g.work):
+                    lines.append("includes a commitment")
+            lines += [f"growth mode: {t}" for t in growth]
+            if any(c.candidate_id in f.efficient for c in g.work):
+                lines.append("efficient mode")
             return Block(
-                block_id=str(derived_id("block", wid, c.candidate_id)),
-                kind=kind,
-                title=c.eff_title,
-                minutes=min(settings.max_block_min, c.eff_est + premium),
-                objective_ids=(c.candidate_id,),
+                block_id=str(derived_id("block", wid, g.key)),
+                kind=g.kind,
+                title=title,
+                minutes=g.minutes,
+                objective_ids=tuple(c.candidate_id for c in members),
                 lines=tuple(lines),
                 growth=growth,
+                context=g.name,
+                concurrent=tuple(c.candidate_id for c in g.concurrent),
+                why=planned_why(d, g.key),
             )
 
-        for i, c in enumerate(deep):
-            b = make(c, "deep")
-            if i == 0 and concurrent:
-                names = [d.candidates[x].eff_title for x in concurrent if x in d.candidates and x not in f.deferred]
-                if names:
-                    b = b.model_copy(
-                        update={
-                            "lines": (*b.lines, f"while agents work: {', '.join(names)}"),
-                            "objective_ids": (*b.objective_ids, *[x for x in concurrent if x in d.candidates]),
-                        }
-                    )
-            blocks.append(b)
-            if i == 0:
-                blocks.append(
-                    Block(
-                        block_id=str(derived_id("block", wid, "batch")),
-                        kind="batch",
-                        title="Batch",
-                        minutes=settings.batch_min,
-                        lines=("Reviews and approvals across threads",),
-                    )
-                )
-        if not deep:
-            blocks.append(
-                Block(
-                    block_id=str(derived_id("block", wid, "batch")),
-                    kind="batch",
-                    title="Batch",
-                    minutes=settings.batch_min,
-                    lines=("Reviews and approvals across threads",),
-                )
-            )
-        for c in dev:
-            blocks.append(make(c, "development"))
+        batch = Block(
+            block_id=str(derived_id("block", wid, "batch")),
+            kind="batch",
+            title="Batch",
+            minutes=settings.batch_min,
+            lines=("Reviews and approvals across threads",),
+        )
+        placed_batch = False
+        if not any(g.kind == "deep" for g in groups):
+            blocks.append(batch)
+            placed_batch = True
+        for g in groups:
+            blocks.append(make(g))
+            if g.kind == "deep" and not placed_batch:
+                blocks.append(batch)  # after the first deep block
+                placed_batch = True
         return (PlanProposed(workday=f.workday, blocks=tuple(blocks), concessions=f.concessions),)

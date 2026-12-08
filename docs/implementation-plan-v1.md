@@ -316,9 +316,11 @@ threadline/
 │   │   ├── intent_parser.py   plan_proposer.py   change_detector.py   demand.py   opportunity.py
 │   │   ├── context_summary.py   exercise.py   reflection_grader.py   question_quality.py
 │   │   └── fast_check.py          the prompt-time check (slice 4)
-│   ├── llm/                       everything that talks to Claude
+│   ├── llm/                       everything that talks to Claude (the SDK, or Claude Code signed in as you)
 │   │   ├── runner.py              render, call, stamp provenance; Interpretation or failure fact
-│   │   ├── client.py              Anthropic SDK: parse, batches, refusals, retries
+│   │   ├── client.py              Anthropic SDK: parse, batches, refusals, retries; routes to Claude Code without a key
+│   │   ├── claude_code.py         one isolated headless `claude -p` turn; read-only tools for a request that reads code
+│   │   ├── projects.py            the folders a planning run may read
 │   │   ├── prompts.py             loads versioned prompt files and checks the lock
 │   │   ├── excerpts.py            deterministic excerpt builders
 │   │   ├── redact.py              secret scrubbing before any send or upload
@@ -331,6 +333,7 @@ threadline/
 │   │   ├── base.py                Decider protocol and typed settings
 │   │   ├── forecaster.py
 │   │   ├── block_planner.py   overlap.py   ladder.py
+│   │   ├── contexts.py            one block per intellectual context; shared by the forecaster and planner
 │   │   ├── gate.py
 │   │   ├── prompt_policy.py
 │   │   ├── reconciler.py          evidence to proposals; revision checks; guards objectives
@@ -470,14 +473,41 @@ Policy settings are copied into the content store whenever they change, and each
 
 "Add or correct an intention" is a second submission in the same intake. Its parse returns changes to the existing candidates, which keep their IDs.
 
+### Changed after slice 1 (2026-12-01)
+
+Grouping by intellectual context moved from slice 3 into slice 1 (ledger E23, A36 to A41).
+
+| Part | Change |
+| --- | --- |
+| Intent parser (prompt v3) | Also names a context for intentions that share one, and proposes `informs` and `depends_on` relationships with a reason and any supporting words. Basic mode names a context only on clear overlap and proposes no relationships |
+| Facts | `context.set`, `relation.rejected` and `relation.added` are your corrections. `checkpoint.completed` can say which intentions in the block are finished |
+| Reconciler | Checks every proposed relationship: both ends exist, the pair wasn't rejected, no dependency cycle, and evidence counts as stated only if the words are in what you said |
+| `deciders/contexts.py` | Turns the day's intentions into blocks: one per shared context, in dependency order, learning in the agent windows of the work it informs. The forecaster and the block planner both use it, so the capacity check and the plan describe the same day |
+| UI | The graph draws a shared context as one group, shows each relationship with its reason and a "not related" control, and lets you set a context or add a relationship. A block with several intentions is checked in per intention |
+
+### Changed after the first real days (2026-12-08)
+
+The day's blocks are formed by an LLM that reads your code (ledger E24, E25, A42 to A48).
+
+| Part | Change |
+| --- | --- |
+| `llm/claude_code.py` | A second backend: one headless `claude -p` turn, signed in as you, with a JSON Schema for the answer. No user settings, no MCP servers, no session history, a spending cap. A request that reads code gets Read, Grep and Glob, limited to the folders it names; secret files are denied. `llm/client.py` uses it when there is no API key, and always for a request that reads code |
+| `llm/projects.py` | Finds the folders a planning run may read: the roots of the threads Threadline has seen, plus the names and aliases in Kairos's project registry when it exists |
+| Day planner (prompt v1) | A fifth analyzer, requested after every parse, when you add an intention while grouping, and when you ask. Output per intention: a clean title if the current one is garbled, the project, what it involves that you didn't say, what done means, minutes and why, the files it opened, and whether it read code or guessed. Output for the day: relations, blocks in order, one note. Without Claude it returns nothing and the proposal from your words stands |
+| Reconciler | Makes the planner's output safe to adopt: unknown intentions dropped, minutes bounded, every live intention in exactly one block, distinct block titles, relations checked as before. After you accept a plan only the research is applied |
+| Day projection | A candidate carries its research. Effective checks are yours, else what you said plus what the code adds. Effective estimate: yours, then stated, then researched, then a default. The planner's blocks become the contexts and the order |
+| Forecaster, `deciders/contexts.py` | A researched estimate is a basis for a firm forecast. An intention longer than one block counts one block. The planner's order stands, including learning placed first |
+| Facts | `planning.requested`: you asked for the code to be read (again) |
+| UI | The proposed day and the accepted day are drawn as a tree: today, blocks, intentions, with what done means on each leaf, what it involves one tap away, and arcs for what informs what. A status line says when your code is being read |
+
 ### Slices
 
 | Slice | Code that appears | Done when |
 | --- | --- | --- |
 | 0 · Contracts and capture | `contracts` (envelope, source identities; agent, workspace and clock facts), `log`, `hookshim`, `adapters/claude_code`, `surfaces/hook_api`, the reactor with no deciders, `runtime/recovery`, `projections/threads`, `replay/rebuild`, `metrics` for prompt-level thread changes. CLI: `daemon`, `hooks`, `doctor`, `tail`, `import`, `replay` | A day of real work replays to the same state. The failed-append, duplicate and import tests pass. `threadline metrics` reports prompt-level thread changes from the snapshot |
-| 1 · Whole loop, crude | Your facts, including `intake.submitted` and the graph corrections. Every projection, including `intake` and a minimal `evidence`. `llm` and four analyzers: intent parser, plan proposer, exercise, grader. Crude deciders: analysis requests, a minimal reconciler (evidence plus your corrections to a proposed graph), forecaster (sum against capacity), block planner (priority and dependency order, fixed lengths), prompt-time policy (toggle and basic friction), block clock, reflection scheduler, carryover, day condition. `surfaces/ui_api`, `session`, `statusline`. UI: intake, the graph, day, dispatch, checkpoint, reflection. The question bank | The acceptance test above passes, and so do the restart and stale-result tests. You can run a whole Threadline day, and a whole day without it |
+| 1 · Whole loop, crude | Your facts, including `intake.submitted` and the graph corrections. Every projection, including `intake` and a minimal `evidence`. `llm` and four analyzers: intent parser, plan proposer, exercise, grader. Crude deciders: analysis requests, a minimal reconciler (evidence plus your corrections to a proposed graph), forecaster (sum against capacity), block planner (one block per intellectual context, in priority and dependency order), prompt-time policy (toggle and basic friction), block clock, reflection scheduler, carryover, day condition. `surfaces/ui_api`, `session`, `statusline`. UI: intake, the graph, day, dispatch, checkpoint, reflection. The question bank | The acceptance test above passes, and so do the restart and stale-result tests. You can run a whole Threadline day, and a whole day without it |
 | 2 · Automatic understanding | Analyzers: change detector, demand, context summary. The reconciler extended to work that agents discover and to the 50% rule. `adapters/codex`. UI: the queue, and the graph on React Flow with nodes discovered across agent sessions | The queue fills without you, and no log contains an objective change without your event behind it |
-| 3 · Capacity and replanning | Forecaster ranges and the bottleneck test. `deciders/ladder` and `overlap`. Affinity and switching cost in `domain`. Commitment capture. Time-boxed growth mode | Replaying the overloaded scenario produces the right rungs in the right order |
+| 3 · Capacity and replanning | Forecaster ranges and the bottleneck test. `deciders/ladder` and `overlap`. Artifact affinity and switching cost in `domain`. Commitment capture. Time-boxed growth mode | Replaying the overloaded scenario produces the right rungs in the right order |
 | 4 · Selectivity and the gate | Analyzers: opportunity, fast check. `deciders/gate`. `surfaces/push`. Reassurance text that fades | Every push traces to a gate decision, and the prompt path still meets its latency budget |
 | 5 · Personalization | Profile proposals, calibration from your overrides, the question-quality judge, weekly and monthly review in the UI, `evals/` | Rankings and judges are scored against your labels |
 

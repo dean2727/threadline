@@ -10,6 +10,7 @@ from collections.abc import Sequence
 
 from threadline.contracts.decisions import Concession, ForecastComputed
 from threadline.contracts.envelope import Payload, Stored
+from threadline.deciders.contexts import layout
 from threadline.deciders.rules import DayRules, window_minutes_left
 from threadline.projections.day import Day
 from threadline.projections.selectors import growth_minutes, live_candidates, waiting_threads
@@ -28,13 +29,17 @@ TRIGGERS = frozenset(
         "protection.chosen",
         "intake.windows_set",
         "day.condition_assigned",
+        "grouping.set",
+        "context.set",
+        "relation.rejected",
+        "relation.added",
     }
 )
 
 
 class Forecaster:
     name = "forecaster"
-    version = "1"
+    version = "4"
     triggers = TRIGGERS
     reacts_to_late = True
 
@@ -56,9 +61,18 @@ def forecast(state: State, d: Day, trigger: Stored, rules: DayRules) -> Forecast
     available = window_minutes_left(d.windows or rules.default_windows, d.workday, trigger.recorded_at, rules)
     usable = round(available * (1 - rules.buffer))
     cands = live_candidates(d)
-    items: dict[str, int] = {c.candidate_id: c.eff_est for c in cands}
-    premiums: dict[str, int] = {c.candidate_id: growth_minutes(d, c.candidate_id) for c in cands}
-    blocks = len(cands) + 1 + (1 if waiting_threads(state, trigger.recorded_at) else 0)
+    # Blocks follow contexts, and learning that shares a context with work fills
+    # agent windows, so it takes none of your scheduled time.
+    groups = layout(d, (), rules)
+    in_windows = {c.candidate_id for g in groups for c in g.concurrent}
+    # An intention longer than one block is scheduled for one block today; the rest carries over.
+    items: dict[str, int] = {
+        c.candidate_id: min(c.eff_est, rules.max_block_min) for c in cands if c.candidate_id not in in_windows
+    }
+    premiums: dict[str, int] = {
+        c.candidate_id: growth_minutes(d, c.candidate_id) for c in cands if c.candidate_id in items
+    }
+    blocks = len(groups) + 1 + (1 if waiting_threads(state, trigger.recorded_at) else 0)
     fixed = rules.batch_min + rules.transition_min * max(0, blocks - 1)
     fixed += rules.dispatch_min if waiting_threads(state, trigger.recorded_at) else 0
 
@@ -78,8 +92,18 @@ def forecast(state: State, d: Day, trigger: Stored, rules: DayRules) -> Forecast
 
     has_commitment = any(c.eff_kind == "commitment" for c in cands)
     choosable = [c for c in cands if c.eff_kind != "commitment"]
+    # A verdict needs a reviewed grouping and estimates with a basis: yours,
+    # stated, or sized from reading the code. Until then the numbers are a
+    # sketch, and no concessions are made from guesses.
+    defaults = [c.candidate_id for c in cands if c.basis == "default" and c.candidate_id in items]
+    reasons = []
+    if not d.grouping_reviewed:
+        reasons.append("You haven't confirmed the grouping yet.")
+    if defaults:
+        reasons.append(f"{len(defaults)} of {len(items)} estimates are defaults, not yours.")
+    firm = not reasons
     needs_choice = False
-    if need() > usable:
+    if firm and need() > usable:
         if d.protection is None and len(choosable) > 1:
             needs_choice = True
         else:
@@ -106,7 +130,7 @@ def forecast(state: State, d: Day, trigger: Stored, rules: DayRules) -> Forecast
             for c in reversed(cands):
                 if need() <= usable:
                     break
-                if c.eff_kind == "development" and c.candidate_id not in protected:
+                if c.eff_kind == "development" and c.candidate_id not in protected and c.candidate_id in items:
                     deferred.append(c.candidate_id)
                     concessions.append(
                         Concession(rung=3, item=c.candidate_id, text=f"{title(c.candidate_id)} → deferred")
@@ -135,4 +159,7 @@ def forecast(state: State, d: Day, trigger: Stored, rules: DayRules) -> Forecast
         concessions=tuple(concessions),
         deferred=tuple(deferred),
         efficient=tuple(efficient),
+        confidence="firm" if firm else "provisional",
+        reasons=tuple(reasons),
+        default_estimates=tuple(defaults),
     )

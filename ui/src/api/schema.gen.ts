@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Build
+         * @description Which UI build is on disk; open pages reload when it changes.
+         */
+        get: operations["build_api_build_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -95,6 +115,11 @@ export interface components {
     schemas: {
         /** AnalysisView */
         AnalysisView: {
+            /**
+             * Failed
+             * @default []
+             */
+            failed: string[];
             /** Fallback */
             fallback: string[];
             /** Pending */
@@ -116,13 +141,40 @@ export interface components {
         };
         /** BlockView */
         BlockView: {
+            /**
+             * Agents Blocked
+             * @default []
+             */
+            agents_blocked: string[];
+            /**
+             * Agents Finished
+             * @default []
+             */
+            agents_finished: string[];
             /** Block Id */
             block_id: string;
+            /** Context */
+            context?: string | null;
             /**
              * Due
              * @default false
              */
             due: boolean;
+            /**
+             * In Agent Windows
+             * @default []
+             */
+            in_agent_windows: string[];
+            /**
+             * Item Ids
+             * @default []
+             */
+            item_ids: string[];
+            /**
+             * Items
+             * @default []
+             */
+            items: string[];
             /** Kind */
             kind: string;
             /** Lines */
@@ -147,6 +199,23 @@ export interface components {
             threads: string[];
             /** Title */
             title: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            /**
+             * Window Ids
+             * @default []
+             */
+            window_ids: string[];
+        };
+        /** CheckpointItem */
+        CheckpointItem: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
         };
         /** CheckpointView */
         CheckpointView: {
@@ -160,6 +229,11 @@ export interface components {
             exercise: string | null;
             /** Exercise Pending */
             exercise_pending: boolean;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["CheckpointItem"][];
             /** Kind */
             kind: string;
             /** Question Ids */
@@ -173,6 +247,16 @@ export interface components {
             rung: number;
             /** Text */
             text: string;
+        };
+        /**
+         * ContextView
+         * @description Intentions that share an intellectual context: one block.
+         */
+        ContextView: {
+            /** Ids */
+            ids: string[];
+            /** Name */
+            name: string | null;
         };
         /** ExplainBackView */
         ExplainBackView: {
@@ -203,12 +287,28 @@ export interface components {
             available_min: number;
             /** Concessions */
             concessions: components["schemas"]["ConcessionView"][];
+            /**
+             * Confidence
+             * @default provisional
+             * @enum {string}
+             */
+            confidence: "provisional" | "firm";
+            /**
+             * Default Estimates
+             * @default 0
+             */
+            default_estimates: number;
             /** Need Min */
             need_min: number;
             /** Needs Choice */
             needs_choice: boolean;
             /** Over Min */
             over_min: number;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
             /** Usable Min */
             usable_min: number;
         };
@@ -220,6 +320,13 @@ export interface components {
         /** IntentionView */
         IntentionView: {
             /**
+             * Checks
+             * @default []
+             */
+            checks: string[];
+            /** Context */
+            context?: string | null;
+            /**
              * Deferred
              * @default false
              */
@@ -229,6 +336,12 @@ export interface components {
              * @default false
              */
             efficient: boolean;
+            /**
+             * Est Basis
+             * @default default
+             * @enum {string}
+             */
+            est_basis: "yours" | "stated" | "researched" | "default";
             /** Est Min */
             est_min: number;
             /**
@@ -236,10 +349,22 @@ export interface components {
              * @default 0
              */
             growth_min: number;
+            /** Hedge */
+            hedge?: string | null;
             /** Id */
             id: string;
+            /**
+             * In Agent Windows
+             * @default false
+             */
+            in_agent_windows: boolean;
             /** Kind */
             kind: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
             /** Links */
             links: components["schemas"]["LinkView"][];
             /**
@@ -247,11 +372,21 @@ export interface components {
              * @enum {string}
              */
             origin: "you" | "proposed";
+            /** Quote */
+            quote?: string | null;
+            /**
+             * Relates
+             * @default []
+             */
+            relates: string[];
+            research?: components["schemas"]["ResearchView"] | null;
             /** Title */
             title: string;
         };
         /** LinkView */
         LinkView: {
+            /** Evidence */
+            evidence: string;
             /** Target Id */
             target_id: string;
             /** Title */
@@ -278,6 +413,64 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** RelationView */
+        RelationView: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "stated" | "inferred";
+            /** Evidence */
+            evidence: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "informs" | "depends_on";
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "you" | "proposed";
+            /** Source Id */
+            source_id: string;
+            /** Source Title */
+            source_title: string;
+            /** Target Id */
+            target_id: string;
+            /** Target Title */
+            target_title: string;
+            /** Why */
+            why: string;
+        };
+        /**
+         * ResearchView
+         * @description What reading your code found about one intention. A proposal.
+         */
+        ResearchView: {
+            /** Checks */
+            checks: string[];
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "read" | "guess";
+            /** Est Min */
+            est_min: number | null;
+            /** Est Why */
+            est_why: string;
+            /** Involves */
+            involves: string[];
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /** Looked At */
+            looked_at: string[];
+            /** Project */
+            project: string | null;
+        };
         /** SuggestionView */
         SuggestionView: {
             /** Candidate Id */
@@ -301,6 +494,8 @@ export interface components {
             accepted: boolean;
             active: components["schemas"]["BlockView"] | null;
             analysis: components["schemas"]["AnalysisView"];
+            /** Basic */
+            basic: boolean;
             /** Blocks */
             blocks: components["schemas"]["BlockView"][];
             /** Captures */
@@ -308,6 +503,8 @@ export interface components {
             checkpoint: components["schemas"]["CheckpointView"] | null;
             /** Condition */
             condition: string | null;
+            /** Contexts */
+            contexts: components["schemas"]["ContextView"][];
             /** Evening Answers */
             evening_answers: {
                 [key: string]: components["schemas"]["AnswerView"];
@@ -316,6 +513,8 @@ export interface components {
             evening_question_ids: string[];
             explain_back: components["schemas"]["ExplainBackView"] | null;
             forecast: components["schemas"]["ForecastView"] | null;
+            /** Grouping Reviewed */
+            grouping_reviewed: boolean;
             /** Growth Threads */
             growth_threads: string[];
             /** Intentions */
@@ -326,6 +525,8 @@ export interface components {
             morning_answers: {
                 [key: string]: components["schemas"]["AnswerView"];
             };
+            /** Needs Review */
+            needs_review: boolean;
             /** Now */
             now: string | null;
             /**
@@ -335,18 +536,31 @@ export interface components {
             phase: "morning" | "comparison" | "intake" | "day" | "checkpoint" | "evening" | "closed";
             /** Plan Id */
             plan_id: string | null;
+            /** Plan Note */
+            plan_note?: string | null;
+            /**
+             * Planned
+             * @default false
+             */
+            planned: boolean;
             /** Protection */
             protection: string | null;
             /** Questions */
             questions: {
                 [key: string]: components["schemas"]["QuestionView"];
             };
+            /** Relations */
+            relations: components["schemas"]["RelationView"][];
+            /** Review Note */
+            review_note: string | null;
             /** Status Line */
             status_line: string;
             /** Submissions */
             submissions: number;
             /** Suggestions */
             suggestions: components["schemas"]["SuggestionView"][];
+            /** Transcripts */
+            transcripts: components["schemas"]["TranscriptView"][];
             /** Unfinished */
             unfinished: components["schemas"]["UnfinishedView"][];
             /** Windows */
@@ -358,6 +572,13 @@ export interface components {
              * Format: date
              */
             workday: string;
+        };
+        /** TranscriptView */
+        TranscriptView: {
+            /** Submission Id */
+            submission_id: string;
+            /** Text */
+            text: string;
         };
         /** UnfinishedView */
         UnfinishedView: {
@@ -419,6 +640,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayView"];
+                };
+            };
+        };
+    };
+    build_api_build_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
         };

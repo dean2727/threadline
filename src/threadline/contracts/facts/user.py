@@ -59,6 +59,60 @@ class CandidateEdited(Payload):
     est_min: int | None = None
 
 
+class Group(Frozen):
+    """One intention as you grouped it. Its checks define done; they are not
+    separate work and carry no time of their own."""
+
+    candidate_id: str  # an existing candidate, or a new ID the client made
+    title: str
+    kind: CandidateKind = "intention"
+    checks: tuple[str, ...] = ()
+    est_min: int | None = None  # minutes you set; None keeps any existing estimate
+
+
+@event_type("grouping.set", Kind.FACT)
+class GroupingSet(Payload):
+    """Your grouping of today's intentions: authoritative over any proposal.
+    Candidates not listed are removed. Sending the proposal back unchanged is
+    how you confirm it."""
+
+    workday: date
+    groups: tuple[Group, ...]
+
+
+@event_type("context.set", Kind.FACT)
+class ContextSet(Payload):
+    """You placed an intention in a shared context, or on its own (None)."""
+
+    workday: date
+    candidate_id: str
+    context: str | None
+
+
+@event_type("planning.requested", Kind.FACT)
+class PlanningRequested(Payload):
+    """You asked for today's intentions to be sized from your code (again)."""
+
+    workday: date
+
+
+@event_type("relation.rejected", Kind.FACT)
+class RelationRejected(Payload):
+    """These two intentions don't bear on each other, whatever was proposed."""
+
+    workday: date
+    source_id: str
+    target_id: str
+
+
+@event_type("relation.added", Kind.FACT)
+class RelationAdded(Payload):
+    workday: date
+    kind: Literal["informs", "depends_on"]
+    source_id: str
+    target_id: str
+
+
 @event_type("candidate.removed", Kind.FACT)
 class CandidateRemoved(Payload):
     workday: date
@@ -118,6 +172,9 @@ class CheckpointCompleted(Payload):
     block_id: str
     outcome: Literal["finished", "unfinished"]
     resume_note: str | None = None
+    # For a block holding several intentions: the ones you finished. None means
+    # the outcome applies to the block's single intention.
+    completed_ids: tuple[str, ...] | None = None
 
 
 @event_type("mode.toggled", Kind.FACT)

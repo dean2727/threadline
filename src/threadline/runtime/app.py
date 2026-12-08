@@ -32,6 +32,7 @@ from threadline.deciders.reconciler import Reconciler
 from threadline.deciders.rules import DayRules
 from threadline.domain.time import minute_floor, workday
 from threadline.llm.client import ClaudeClient
+from threadline.llm.projects import discover
 from threadline.llm.runner import Runner
 from threadline.log import spool
 from threadline.log.sqlite import SqliteContentStore, SqliteEventStore, SqliteOutputCache
@@ -230,7 +231,7 @@ def open_writer(
             f.chmod(0o600)
         reactor = Reactor(store, registry=registry or build_registry(settings), settings=settings, state=rebuild(store))
         service = Service(paths, reactor, store, content)
-        runner = Runner(service.client, content, SqliteOutputCache(store), settings)
+        runner = Runner(service.client, content, SqliteOutputCache(store), settings, projects=discover)
         service.jobs = (InlineJobs if inline_jobs else Jobs)(reactor, runner)  # type: ignore[attr-defined]
         reactor.after_commit.insert(0, service.jobs.on_commit)  # type: ignore[attr-defined]
         yield service
@@ -262,7 +263,7 @@ async def serve(paths: Paths, settings: RuntimeSettings | None = None, *, ui_por
     import uvicorn
 
     from threadline.surfaces.hook_api import create_app
-    from threadline.surfaces.ui_api import create_ui_app
+    from threadline.surfaces.ui_api import create_ui_app, remote_from
 
     if len(str(paths.socket).encode()) > 100:  # macOS limits Unix socket paths to 104 bytes
         raise RuntimeError(f"socket path too long for a Unix socket: {paths.socket}; set a shorter THREADLINE_HOME")
@@ -279,7 +280,7 @@ async def serve(paths: Paths, settings: RuntimeSettings | None = None, *, ui_por
             )
         ]
         if ui_port:
-            ui = create_ui_app(service, token=ui_token(paths), port=ui_port)
+            ui = create_ui_app(service, token=ui_token(paths), port=ui_port, remote=remote_from(paths.phone))
             servers.append(
                 uvicorn.Server(uvicorn.Config(ui, host="127.0.0.1", port=ui_port, log_level="warning", lifespan="off"))
             )

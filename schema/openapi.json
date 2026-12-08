@@ -3,6 +3,14 @@
     "schemas": {
       "AnalysisView": {
         "properties": {
+          "failed": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Failed",
+            "type": "array"
+          },
           "fallback": {
             "items": {
               "type": "string"
@@ -65,14 +73,65 @@
       },
       "BlockView": {
         "properties": {
+          "agents_blocked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Agents Blocked",
+            "type": "array"
+          },
+          "agents_finished": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Agents Finished",
+            "type": "array"
+          },
           "block_id": {
             "title": "Block Id",
             "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
           },
           "due": {
             "default": false,
             "title": "Due",
             "type": "boolean"
+          },
+          "in_agent_windows": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "In Agent Windows",
+            "type": "array"
+          },
+          "item_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Items",
+            "type": "array"
           },
           "kind": {
             "title": "Kind",
@@ -144,6 +203,19 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          },
+          "window_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Window Ids",
+            "type": "array"
           }
         },
         "required": [
@@ -155,6 +227,24 @@
           "state"
         ],
         "title": "BlockView",
+        "type": "object"
+      },
+      "CheckpointItem": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "CheckpointItem",
         "type": "object"
       },
       "CheckpointView": {
@@ -184,6 +274,14 @@
           "exercise_pending": {
             "title": "Exercise Pending",
             "type": "boolean"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CheckpointItem"
+            },
+            "title": "Items",
+            "type": "array"
           },
           "kind": {
             "title": "Kind",
@@ -229,6 +327,35 @@
           "text"
         ],
         "title": "ConcessionView",
+        "type": "object"
+      },
+      "ContextView": {
+        "description": "Intentions that share an intellectual context: one block.",
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "name",
+          "ids"
+        ],
+        "title": "ContextView",
         "type": "object"
       },
       "ExplainBackView": {
@@ -308,6 +435,20 @@
             "title": "Concessions",
             "type": "array"
           },
+          "confidence": {
+            "default": "provisional",
+            "enum": [
+              "provisional",
+              "firm"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "default_estimates": {
+            "default": 0,
+            "title": "Default Estimates",
+            "type": "integer"
+          },
           "need_min": {
             "title": "Need Min",
             "type": "integer"
@@ -319,6 +460,14 @@
           "over_min": {
             "title": "Over Min",
             "type": "integer"
+          },
+          "reasons": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
           },
           "usable_min": {
             "title": "Usable Min",
@@ -351,6 +500,25 @@
       },
       "IntentionView": {
         "properties": {
+          "checks": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
           "deferred": {
             "default": false,
             "title": "Deferred",
@@ -361,6 +529,17 @@
             "title": "Efficient",
             "type": "boolean"
           },
+          "est_basis": {
+            "default": "default",
+            "enum": [
+              "yours",
+              "stated",
+              "researched",
+              "default"
+            ],
+            "title": "Est Basis",
+            "type": "string"
+          },
           "est_min": {
             "title": "Est Min",
             "type": "integer"
@@ -370,12 +549,33 @@
             "title": "Growth Min",
             "type": "integer"
           },
+          "hedge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hedge"
+          },
           "id": {
             "title": "Id",
             "type": "string"
           },
+          "in_agent_windows": {
+            "default": false,
+            "title": "In Agent Windows",
+            "type": "boolean"
+          },
           "kind": {
             "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
             "type": "string"
           },
           "links": {
@@ -392,6 +592,35 @@
             ],
             "title": "Origin",
             "type": "string"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "relates": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Relates",
+            "type": "array"
+          },
+          "research": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
             "title": "Title",
@@ -411,6 +640,10 @@
       },
       "LinkView": {
         "properties": {
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
           "target_id": {
             "title": "Target Id",
             "type": "string"
@@ -427,7 +660,8 @@
         "required": [
           "target_id",
           "title",
-          "why"
+          "why",
+          "evidence"
         ],
         "title": "LinkView",
         "type": "object"
@@ -472,6 +706,147 @@
           "text"
         ],
         "title": "QuestionView",
+        "type": "object"
+      },
+      "RelationView": {
+        "properties": {
+          "basis": {
+            "enum": [
+              "stated",
+              "inferred"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "informs",
+              "depends_on"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "you",
+              "proposed"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_title": {
+            "title": "Source Title",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_title": {
+            "title": "Target Title",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source_id",
+          "target_id",
+          "source_title",
+          "target_title",
+          "why",
+          "evidence",
+          "basis",
+          "origin"
+        ],
+        "title": "RelationView",
+        "type": "object"
+      },
+      "ResearchView": {
+        "description": "What reading your code found about one intention. A proposal.",
+        "properties": {
+          "checks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "confidence": {
+            "enum": [
+              "read",
+              "guess"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "est_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Min"
+          },
+          "est_why": {
+            "title": "Est Why",
+            "type": "string"
+          },
+          "involves": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Involves",
+            "type": "array"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "looked_at": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Looked At",
+            "type": "array"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          }
+        },
+        "required": [
+          "project",
+          "involves",
+          "checks",
+          "est_min",
+          "est_why",
+          "looked_at",
+          "confidence"
+        ],
+        "title": "ResearchView",
         "type": "object"
       },
       "SuggestionView": {
@@ -543,6 +918,10 @@
           "analysis": {
             "$ref": "#/components/schemas/AnalysisView"
           },
+          "basic": {
+            "title": "Basic",
+            "type": "boolean"
+          },
           "blocks": {
             "items": {
               "$ref": "#/components/schemas/BlockView"
@@ -578,6 +957,13 @@
             ],
             "title": "Condition"
           },
+          "contexts": {
+            "items": {
+              "$ref": "#/components/schemas/ContextView"
+            },
+            "title": "Contexts",
+            "type": "array"
+          },
           "evening_answers": {
             "additionalProperties": {
               "$ref": "#/components/schemas/AnswerView"
@@ -612,6 +998,10 @@
               }
             ]
           },
+          "grouping_reviewed": {
+            "title": "Grouping Reviewed",
+            "type": "boolean"
+          },
           "growth_threads": {
             "items": {
               "type": "string"
@@ -636,6 +1026,10 @@
             },
             "title": "Morning Answers",
             "type": "object"
+          },
+          "needs_review": {
+            "title": "Needs Review",
+            "type": "boolean"
           },
           "now": {
             "anyOf": [
@@ -673,6 +1067,22 @@
             ],
             "title": "Plan Id"
           },
+          "plan_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Note"
+          },
+          "planned": {
+            "default": false,
+            "title": "Planned",
+            "type": "boolean"
+          },
           "protection": {
             "anyOf": [
               {
@@ -691,6 +1101,24 @@
             "title": "Questions",
             "type": "object"
           },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationView"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
           "status_line": {
             "title": "Status Line",
             "type": "string"
@@ -704,6 +1132,13 @@
               "$ref": "#/components/schemas/SuggestionView"
             },
             "title": "Suggestions",
+            "type": "array"
+          },
+          "transcripts": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptView"
+            },
+            "title": "Transcripts",
             "type": "array"
           },
           "unfinished": {
@@ -739,7 +1174,14 @@
           "morning_answers",
           "windows",
           "submissions",
+          "transcripts",
+          "grouping_reviewed",
+          "needs_review",
+          "review_note",
+          "basic",
           "intentions",
+          "contexts",
+          "relations",
           "suggestions",
           "unfinished",
           "protection",
@@ -758,6 +1200,24 @@
           "status_line"
         ],
         "title": "TodayView",
+        "type": "object"
+      },
+      "TranscriptView": {
+        "properties": {
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "text"
+        ],
+        "title": "TranscriptView",
         "type": "object"
       },
       "UnfinishedView": {
@@ -887,6 +1347,29 @@
           }
         },
         "summary": "Act"
+      }
+    },
+    "/api/build": {
+      "get": {
+        "description": "Which UI build is on disk; open pages reload when it changes.",
+        "operationId": "build_api_build_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Build Api Build Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Build"
       }
     },
     "/api/events": {

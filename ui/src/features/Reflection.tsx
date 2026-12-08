@@ -22,6 +22,8 @@ export function Reflection({ today, set }: Props) {
   const answers = evening ? today.evening_answers : cp!.answers
   const [outcome, setOutcome] = useState<Outcome>('finished')
   const [note, setNote] = useState('')
+  const items = cp?.items ?? []  // more than one when the block covers a shared context
+  const [doneIds, setDoneIds] = useState<string[]>([])
   const questions = questionsFor(today, evening, outcome)
   const [step, setStep] = useState(() => evening ? questions.find(q => !answers[q.id])?.id ?? 'finish' : 'outcome')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -87,6 +89,7 @@ export function Reflection({ today, set }: Props) {
   function close() {
     void save(evening ? 'day.closed' : 'checkpoint.completed', evening ? {} : {
       block_id: scope, outcome, resume_note: outcome === 'unfinished' && note.trim() ? note.trim() : null,
+      ...(items.length > 1 ? { completed_ids: doneIds } : {}),
     }, false)
   }
 
@@ -109,7 +112,21 @@ export function Reflection({ today, set }: Props) {
         {!evening && outcome === 'unfinished' && <label className="field-label">Leave yourself a place to pick up (optional)
           <textarea className="journal-input" rows={2} value={note} onChange={e => setNote(e.target.value)} /></label>}
         <button className="btn" disabled={busy} onClick={close}>{closeLabel}</button>
-      </> : step === 'outcome' ? (
+      </> : step === 'outcome' && items.length > 1 ? (
+        <>
+          <p className="context-line">Tick what you finished. The rest carries forward.</p>
+          <div className="answer-list">{items.map(item =>
+            <label key={item.id} className="answer-option check-option">
+              <input type="checkbox" checked={doneIds.includes(item.id)}
+                onChange={e => setDoneIds(e.target.checked ? [...doneIds, item.id] : doneIds.filter(id => id !== item.id))} />
+              {item.title}</label>)}</div>
+          <button className="btn" onClick={() => {
+            const value: Outcome = doneIds.length === items.length ? 'finished' : 'unfinished'
+            setOutcome(value)
+            move(questionsFor(today, evening, value)[0]?.id ?? 'finish')
+          }}>Continue <span aria-hidden="true">→</span></button>
+        </>
+      ) : step === 'outcome' ? (
         <div className="answer-list">{(['finished','unfinished'] as const).map(value =>
           <button key={value} className="answer-option" onClick={() => {
             setOutcome(value)
