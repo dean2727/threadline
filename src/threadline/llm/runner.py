@@ -5,6 +5,10 @@ that hash if there is one, otherwise call Claude and store the raw output
 under the request hash before anything is appended, so a crash between the
 two never pays for the call twice. Without credentials, an analyzer with a
 fallback uses it (and says so in its provenance); one without waits.
+
+An analyzer marked ``research`` reads code on this machine. The runner finds
+the folders it may read (the one piece of I/O an analyzer can't do itself) and
+adds them to its input as "projects".
 """
 
 from __future__ import annotations
@@ -44,21 +48,31 @@ class Runner:
         cache: OutputCache,
         settings: RuntimeSettings,
         clock: Callable[[], datetime] | None = None,
+        projects: Callable[[list[str]], list[dict[str, Any]]] | None = None,
     ) -> None:
         self.client, self.content, self.cache, self.settings = client, content, cache, settings
         self.clock = clock or (lambda: datetime.now(UTC))
+        # Finds the folders a planning run may read. None: it reads nothing.
+        self.projects = projects or (lambda roots: [])
 
     def execute(self, req: Request) -> Event | None:
         analyzer: Any = ANALYZERS.get(req.analyzer)
         if analyzer is None:
             return self._failed(req, f"unknown analyzer {req.analyzer}")
         data: dict[str, Any] = json.loads(req.input_json)
+        research = bool(getattr(analyzer, "research", False))
+        if research:
+            data = {**data, "projects": self.projects(list(data.get("roots", [])))}
         template, prompt_hash = versioned.prompt(analyzer.name, analyzer.prompt)
         llm_req = analyzer.render(data, template, self.content.get)
         model = self.client.model_for(llm_req.role)
         request_hash = hashlib.sha256(
             json.dumps(
                 [model, llm_req.effort, llm_req.max_tokens, llm_req.system, llm_req.user, analyzer.output.__name__]
+                # What a reading run finds depends on the code as it is now, not only on the
+                # prompt, so each logged request is its own run. Retrying the same request
+                # after a crash still reuses its stored output.
+                + ([list(llm_req.tools), list(llm_req.dirs), req.request_id] if research else [])
             ).encode()
         ).hexdigest()
 
@@ -84,6 +98,8 @@ class Runner:
                 return self._failed(req, str(exc))
 
         payload = analyzer.to_payload(req.request_id, req.subject, output)
+        if model_used == FALLBACK_MODEL and "basic" in type(payload).model_fields:
+            payload = payload.model_copy(update={"basic": True})
         prov = LLMProvenance(
             analyzer=analyzer.name,
             prompt_id=f"analyzers/{analyzer.name}",

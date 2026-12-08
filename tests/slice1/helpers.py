@@ -8,9 +8,9 @@ from datetime import timedelta
 
 from tests.conftest import FakeClient, World, hook_body, make_repo
 from threadline.contracts.interpretations import (
-    CandidateOp,
     ExerciseOutput,
     GradeOutput,
+    IntentionOut,
     IntentOutput,
     LinkOut,
     PlanOutput,
@@ -19,17 +19,18 @@ from threadline.contracts.interpretations import (
 
 
 def _intent(req) -> IntentOutput:
+    """One intention per sentence; links to unfinished work that the sentence names."""
     data = json.loads(req.user)
-    ops = []
+    out = []
     for i, part in enumerate([p.strip() for p in data["transcript"].split(".") if p.strip()], 1):
         links = tuple(
-            LinkOut(target_id=o["id"], why="continues the split fix")
+            LinkOut(target_id=o["id"], why="continues the split fix", evidence="split fix")
             for o in data["unfinished"]
-            if "split" in part.lower() and "split" in o["title"].lower()
+            if "split fix" in part.lower() and "split" in o["title"].lower()
         )
         kind = "development" if part.lower().startswith("understand") else "intention"
-        ops.append(CandidateOp(op="add", ref=f"n{i}", title=part, kind=kind, links=links))
-    return IntentOutput(ops=tuple(ops))
+        out.append(IntentionOut(op="add", ref=f"n{i}", title=part, kind=kind, quote=part, links=links))
+    return IntentOutput(intentions=tuple(out))
 
 
 def _plan(req) -> PlanOutput:

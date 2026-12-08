@@ -241,14 +241,14 @@ def doctor() -> None:
     h = _daemon_health(paths)
     console.print(("[green]✓[/] daemon up" if h else "[red]✗[/] daemon not running") + f"  ({paths.socket})")
     ok &= bool(h)
-    from threadline.llm.client import credentials_source
+    from threadline.llm.client import ClaudeClient
 
-    src = credentials_source(paths.home)
+    src = ClaudeClient(paths.home).source()
     console.print(
-        f"[green]✓[/] Claude credentials: {src}"
+        f"[green]✓[/] Claude: {src}"
         if src
-        else "[yellow]![/] no Claude credentials: analyzers use rule-based fallbacks and grading waits "
-        "(`threadline llm set-key`)"
+        else "[yellow]![/] no Claude: analyzers use rule-based fallbacks, nothing reads your code, and grading "
+        "waits. Sign in to Claude Code (`claude`), or save an API key (`threadline llm set-key`)"
     )
     if h and h.get("pending_analyses"):
         console.print(f"[yellow]![/] {h['pending_analyses']} analyses waiting")
@@ -294,20 +294,195 @@ def _act(action: dict[str, Any]) -> None:
         service.act(action, via="cli")
 
 
+URL = "http://threadline.localhost:47821"
+
+
 @app.command("open")
 def open_ui() -> None:
     """Open the day view in your browser."""
     import webbrowser
 
-    from threadline.runtime.app import UI_PORT, ui_token
+    if not _daemon_health(_paths()):
+        console.print("[yellow]The daemon isn't answering yet;[/] the page will load once it is.")
+    webbrowser.open(URL)
+    console.print(f"Opened {URL}")
 
-    paths = _paths()
-    if not _daemon_health(paths):
-        console.print("[red]The daemon isn't running.[/] Start it first (see `threadline doctor`).")
+
+@app.command()
+def supervise() -> None:
+    """Run the daemon and keep it current: restart on code changes, rebuild the UI, recover from crashes."""
+    from threadline.runtime.supervise import run
+
+    run()
+
+
+service_app = typer.Typer(no_args_is_help=True, help="The always-on background service (launchd).")
+app.add_typer(service_app, name="service")
+PLIST = Path("~/Library/LaunchAgents/dev.threadline.daemon.plist").expanduser()
+LABEL = "dev.threadline.daemon"
+
+
+@service_app.command("install")
+def service_install() -> None:
+    """Run Threadline at login, always on, updating itself when the code changes."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+    from xml.sax.saxutils import escape
+
+    repo = Path(__file__).resolve().parents[3]
+    logs = _paths().home / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    tools = [shutil.which(t) for t in ("pnpm", "node", "uv")]
+    path = ":".join(
+        dict.fromkeys(
+            [
+                *(str(Path(t).parent) for t in tools if t),
+                "/opt/homebrew/bin",
+                "/usr/local/bin",
+                "/usr/bin",
+                "/bin",
+                "/usr/sbin",
+                "/sbin",
+            ]
+        )
+    )
+    PLIST.parent.mkdir(parents=True, exist_ok=True)
+    PLIST.write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>{LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{escape(sys.executable)}</string>
+    <string>-m</string>
+    <string>threadline.cli.main</string>
+    <string>supervise</string>
+  </array>
+  <key>WorkingDirectory</key><string>{escape(str(repo))}</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>{escape(path)}</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>{escape(str(logs / "daemon.log"))}</string>
+  <key>StandardErrorPath</key><string>{escape(str(logs / "daemon.log"))}</string>
+</dict>
+</plist>
+""")
+    domain = f"gui/{os.getuid()}"
+    import time
+
+    subprocess.run(["launchctl", "bootout", f"{domain}/{LABEL}"], capture_output=True)
+    # bootout returns before the old job is gone; bootstrapping too early fails (error 5).
+    for _ in range(50):
+        if subprocess.run(["launchctl", "print", f"{domain}/{LABEL}"], capture_output=True).returncode != 0:
+            break
+        time.sleep(0.2)
+    r = subprocess.run(["launchctl", "bootstrap", domain, str(PLIST)], capture_output=True, text=True)
+    if r.returncode != 0:
+        console.print(f"[red]launchctl bootstrap failed:[/] {r.stderr.strip()}")
         raise typer.Exit(1)
-    url = f"http://127.0.0.1:{UI_PORT}/login?t={ui_token(paths)}"
-    webbrowser.open(url)
-    console.print(f"Opened http://127.0.0.1:{UI_PORT}")
+    console.print(f"Installed. Threadline runs at login and updates itself when the code changes. Open {URL}")
+
+
+phone_app = typer.Typer(no_args_is_help=True, help="Open Threadline on your phone, over Tailscale.")
+app.add_typer(phone_app, name="phone")
+PHONE_PORT = 8443  # the tailnet name's root (443) is left for other apps
+
+
+def _tailscale(*args: str, check: bool = True) -> str:
+    import shutil
+    import subprocess
+
+    exe = shutil.which("tailscale") or "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+    try:
+        r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=30)
+    except FileNotFoundError:
+        console.print("[red]Tailscale isn't installed.[/] Install it from https://tailscale.com/download and sign in.")
+        raise typer.Exit(1) from None
+    if check and r.returncode != 0:
+        console.print(f"[red]tailscale {' '.join(args)} failed:[/] {(r.stderr or r.stdout).strip()}")
+        raise typer.Exit(1)
+    return r.stdout
+
+
+def _tailnet() -> tuple[str, str]:
+    """This Mac's tailnet name and the login it's signed in with."""
+    s = json.loads(_tailscale("status", "--json"))
+    if s.get("BackendState") != "Running":
+        console.print("[red]Tailscale isn't connected.[/] Open Tailscale on this Mac and sign in.")
+        raise typer.Exit(1)
+    me = s["Self"]
+    name = me["DNSName"].rstrip(".")
+    if not s.get("CertDomains"):
+        console.print(
+            "[red]HTTPS certificates are off for your tailnet.[/] Turn on MagicDNS and HTTPS Certificates "
+            "under DNS in the Tailscale admin console (https://login.tailscale.com/admin/dns), then run this again."
+        )
+        raise typer.Exit(1)
+    return name, s["User"][str(me["UserID"])]["LoginName"]
+
+
+@phone_app.command("on")
+def phone_on() -> None:
+    """Serve the day view to your own tailnet devices at https://<this mac>.ts.net:8443."""
+    import os
+
+    name, login = _tailnet()
+    paths = _paths()
+    paths.ensure()
+    host = f"{name}:{PHONE_PORT}"
+    fd = os.open(paths.phone, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.write(fd, json.dumps({"host": host, "logins": [login]}, indent=2).encode())
+    os.close(fd)
+    _tailscale("serve", "--bg", f"--https={PHONE_PORT}", "http://127.0.0.1:47821")
+    console.print(f"""Threadline is on your tailnet (only your own signed-in devices can open it):
+
+  [bold]https://{host}[/]
+
+On your phone, with Tailscale on:
+  1. Open that address in Safari.
+  2. Share → Add to Home Screen. It opens full screen, like an app.
+""")
+
+
+@phone_app.command("off")
+def phone_off() -> None:
+    """Stop serving the day view on your tailnet."""
+    _tailscale("serve", f"--https={PHONE_PORT}", "off", check=False)
+    _paths().phone.unlink(missing_ok=True)
+    console.print("Off. The day view is back to this Mac only.")
+
+
+@phone_app.command("status")
+def phone_status() -> None:
+    """Show whether the phone address is on."""
+    paths = _paths()
+    if not paths.phone.exists():
+        console.print("Off. Run [bold]threadline phone on[/] to open Threadline on your phone.")
+        return
+    host = json.loads(paths.phone.read_text())["host"]
+    served = f":{PHONE_PORT}" in _tailscale("serve", "status", check=False)
+    console.print(
+        f"On: https://{host}"
+        if served
+        else f"[yellow]Recorded {host}, but Tailscale isn't serving it.[/] Run [bold]threadline phone on[/] again."
+    )
+
+
+@service_app.command("uninstall")
+def service_uninstall() -> None:
+    """Stop the background service and don't start it at login."""
+    import os
+    import subprocess
+
+    subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{LABEL}"], capture_output=True)
+    PLIST.unlink(missing_ok=True)
+    console.print("Stopped and removed. Hooks keep saving events to the spool until you start it again.")
 
 
 @app.command()

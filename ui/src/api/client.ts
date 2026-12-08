@@ -11,7 +11,7 @@ export class Unauthorized extends Error {}
 
 async function call(path: string, init?: RequestInit): Promise<Today> {
   const r = await fetch(path, { credentials: 'same-origin', ...init })
-  if (r.status === 401) throw new Unauthorized('Open Threadline with `threadline open`.')
+  if (r.status === 401 || r.status === 403) throw new Unauthorized('Open Threadline at http://threadline.localhost:47821')
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `HTTP ${r.status}`)
   return r.json()
 }
@@ -30,6 +30,18 @@ export async function act(type: string, fields: Record<string, unknown> = {}, ac
   }
 }
 
+/** Reload the page when a new UI build is on disk (the daemon serves it from
+ *  disk, and the supervisor rebuilds it when the source changes). Drafts live in
+ *  localStorage, so a reload keeps what you were typing. */
+let loadedBuild: string | null = null
+async function checkBuild() {
+  try {
+    const { ui } = await (await fetch('/api/build', { credentials: 'same-origin' })).json()
+    if (loadedBuild === null) loadedBuild = ui
+    else if (ui !== loadedBuild && ui !== 'none') location.reload()
+  } catch { /* the daemon is restarting; the next check will catch up */ }
+}
+
 /** Today's view, refreshed whenever the daemon commits anything. */
 export function useToday(): { today: Today | null; error: string | null; set: (t: Today) => void } {
   const [today, setToday] = useState<Today | null>(null)
@@ -39,9 +51,11 @@ export function useToday(): { today: Today | null; error: string | null; set: (t
   }, [])
   useEffect(() => {
     load()
+    checkBuild()
     const es = new EventSource('/api/events')
     es.onmessage = () => load()
-    const tick = setInterval(load, 30_000)
+    es.onopen = () => { load(); checkBuild() } // reconnects after every daemon restart
+    const tick = setInterval(() => { load(); checkBuild() }, 30_000)
     return () => { es.close(); clearInterval(tick) }
   }, [load])
   return { today, error, set: setToday }

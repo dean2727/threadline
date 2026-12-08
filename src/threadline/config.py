@@ -40,6 +40,11 @@ class Paths:
         return self.run / "status"
 
     @property
+    def phone(self) -> Path:
+        """Set by ``threadline phone on``: the tailnet name and who may use it."""
+        return self.home / "phone.json"
+
+    @property
     def spool(self) -> Path:
         return self.home / "spool"
 

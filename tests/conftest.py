@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -19,6 +20,9 @@ from threadline.log.memory import MemoryContentStore, MemoryEventStore
 from threadline.runtime.app import Service
 from threadline.runtime.reactor import Reactor
 from threadline.runtime.registry import Registry
+
+# Tests never reach the real Claude Code on this machine (daemons they start inherit this).
+os.environ["THREADLINE_CLAUDE_CODE"] = "off"
 
 TZ = ZoneInfo("America/Chicago")
 SETTINGS = RuntimeSettings(tz=TZ)
@@ -161,10 +165,14 @@ class FakeClient:
         return self._available
 
     def complete(self, req, output):
+        from threadline.contracts.interpretations import PlannerOutput
         from threadline.llm.client import Completion
 
         self.calls.append((output.__name__, req))
-        out = self.responses[output](req)
+        if output is PlannerOutput and output not in self.responses:
+            out = PlannerOutput(intentions=())  # a test that doesn't script the planner: it found nothing
+        else:
+            out = self.responses[output](req)
         return Completion(
             output=out,
             raw=out.model_dump_json(),

@@ -33,6 +33,8 @@ None of these is established. Each one maps to a measurement in Part 2.
 7. Agents follow growth-mode instructions, holding back their conclusions, reliably enough to matter.
 8. Reflections feel meaningful rather than administrative, so the skip rate stays low.
 9. Intellectual growth raises sustainable productivity over months (thesis §9).
+10. From what you say at intake, an LLM can tell which of the day's intentions share an intellectual context well enough that you rarely correct it, and working them in one block costs less context loading than working them apart. (Added 2026-12-01.)
+11. An LLM that reads the code an intention is about sizes it better than you do from memory: its minutes land closer to what the block actually took, and the work it names that you didn't say turns out to be real. (Added 2026-12-08.)
 
 ### Open decisions
 
@@ -148,7 +150,9 @@ flowchart TB
 - **Work model** (the attention graph) holds work items, dependencies, agent tasks and estimates. It changes continuously. The estimates are:
   - two human estimates per item, one for efficient mode and one for growth mode
   - agent durations
-  - affinity between items
+  - affinity between items, of two kinds:
+    - *intellectual*: the items draw on the same understanding. One informs another (learning it helps you do the other), one depends on another, or they share a subject. For today's intentions this comes from what you said at intake, each relationship carries its reason and any words of yours that support it, and you can reject or add relationships.
+    - *artifact*: the items touch the same files, threads and tools. This is estimated as the work happens.
   - developmental value
 - **Attention queue** is a view of the work model, not a second store. It lists every unblocked item that needs you, classified by:
   - required faculties
@@ -166,7 +170,7 @@ flowchart TB
   - It reports ranges and records each forecast.
   - It never touches the active block, and it surfaces only through the gate or at checkpoints.
 - **Block planner** runs at checkpoints.
-  - It groups queue items into blocks by affinity and type, then orders the blocks across the rest of the day.
+  - It groups queue items into blocks by affinity and type, then orders the blocks across the rest of the day. Intentions that share an intellectual context become one block, worked in dependency order. A context too long for one block continues in the next one.
   - It looks for overlap between learning and work, and applies the concession ladder against whatever is actually blocking.
   - It proposes one next block, with its reason, plus a tentative plan for the rest of the day.
   - Accepting the block accepts the concessions and modes bundled into it. If you ignore it and work on something else, that becomes the active block.
@@ -193,7 +197,7 @@ The block planner coordinates the three forms of learning in this order:
 
 1. **Choose a mode for each piece of your work.** Growth mode is proposed for consequential judgments and anything touching a growth area you've named, never for routine work. The growth premium is the extra time growth mode takes compared with efficient mode.
 2. **Fill agent windows from the same context** with concurrent learning. Each window is costed by what else it could have been used for.
-3. **Place dedicated learning** in those windows when the topic overlaps. Otherwise it gets a contiguous block.
+3. **Place dedicated learning** in those windows when the topic overlaps. Otherwise it gets a contiguous block. "Overlaps" means the learning shares an intellectual context with work: it goes in the block of the work it informs, and takes no time of its own in the forecast.
 4. **Check whether everything fits**, and apply the ladder only if it doesn't.
 
 The **opportunity analyzer** reads both sides of each exchange, your prompts and the agent's responses. It identifies:
@@ -360,9 +364,13 @@ Each slice is the whole loop at higher fidelity. Throughout, event contracts sta
 | 0 · Contracts and capture | Event schemas, the log and content store, Claude Code hooks in both profiles, an importer for your existing transcripts (your baseline), a replay command, and transcript retention pinned so old transcripts aren't deleted | Nothing yet, apart from a baseline of how you switch today |
 | 1 · Whole loop, crude | Intake with explain-back. A plan proposer whose plan you accept or edit. A trivial deterministic block planner (priority and dependency order, fixed block lengths). A day view and status line. Growth mode on a one-key toggle. Basic friction. Checkpoints, daily reflection and next-morning explain-back. Carryover | The product end to end with simple mechanisms, including development from day one |
 | 2 · Automatic understanding | The change detector and demand analyzer, logged as interpretations. Your authority over objectives enforced. Queue classification. Context summaries. A Codex adapter | The queue fills itself |
-| 3 · Capacity and replanning | A forecaster that reports ranges. The ladder, applied only to what's actually blocking. Commitment capture. Time-boxed growth mode. Carryover that raises priority on repeat deferral. Blocks grouped by affinity, with switching costs | Plans that adapt when new work appears |
+| 3 · Capacity and replanning | A forecaster that reports ranges. The ladder, applied only to what's actually blocking. Commitment capture. Time-boxed growth mode. Carryover that raises priority on repeat deferral. Blocks grouped by artifact affinity, with switching costs | Plans that adapt when new work appears |
 | 4 · Selectivity and the gate | The opportunity analyzer and detection at prompt time. The three-step gate with gated push. Reassurance that states the cost of waiting, and fades | Growth mode and interruptions only when they're worth it |
 | 5 · Personalization | Learning-profile updates (you confirm them). Value rankings calibrated from your overrides. A question-quality judge calibrated with your labels. Weekly and monthly reviews | Threadline tuned to you |
+
+**Amended 2026-12-01.** Grouping by intellectual context moved from slice 3 to slice 1. The first real mornings showed that related intentions planned as separate blocks defeat the point of a block, and the information needed is already in what you say at intake. Slice 1 now proposes relationships between the day's intentions, lets you correct them, and plans one block per shared context. Slice 3 keeps the part that needs observation: affinity estimated from artifacts, and switching cost in minutes.
+
+**Amended 2026-12-08.** The day's blocks are now formed by an LLM that reads your code first, instead of by rules over what you said. After each intake a day planner reads the repositories the intentions are about (read-only, limited to your project folders) and proposes, per intention, the work it involves that you didn't mention, what done means and the minutes of your attention; and for the day, what informs what and which blocks to work in what order. All of it is a proposal you can correct, shown as a tree: today, its blocks, their intentions. Without an API key it runs through Claude Code signed in as you. Forecast ranges, the ladder and observed switching cost stay in slice 3.
 
 Measurement starts in slice 1. The comparison measures run from the first day, and the stop or rebuild criteria are written down before that day.
 

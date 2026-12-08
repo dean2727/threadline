@@ -79,7 +79,7 @@ def test_without_claude_the_day_still_works_and_says_so(tmp_path):
     w.act("intake.submitted", submission_id=new_id(), transcript="Ship the eval split fix. Maybe the SDK sketch.")
     view = w.today()
     assert [i.kind for i in view.intentions] == ["intention", "optional"]
-    assert set(view.analysis.fallback) == {"intent_parser", "plan_proposer"}
+    assert set(view.analysis.fallback) == {"intent_parser", "plan_proposer", "day_planner"}
     assert view.plan_id is not None
 
 

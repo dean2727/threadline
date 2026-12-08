@@ -26,7 +26,7 @@ class Daemon:
 
     def _run(self) -> None:
         asyncio.set_event_loop(self.loop)
-        self.task = self.loop.create_task(serve(self.paths))
+        self.task = self.loop.create_task(serve(self.paths, ui_port=None))
         try:
             self.loop.run_until_complete(self.task)
         except asyncio.CancelledError:

@@ -605,6 +605,21 @@
         "title": "Block Id",
         "type": "string"
       },
+      "completed_ids": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Completed Ids"
+      },
       "outcome": {
         "enum": [
           "finished",
@@ -698,6 +713,39 @@
       "minute"
     ],
     "title": "ClockTicked",
+    "type": "object"
+  },
+  "context.set@v1": {
+    "additionalProperties": false,
+    "description": "You placed an intention in a shared context, or on its own (None).",
+    "properties": {
+      "candidate_id": {
+        "title": "Candidate Id",
+        "type": "string"
+      },
+      "context": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Context"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "candidate_id",
+      "context"
+    ],
+    "title": "ContextSet",
     "type": "object"
   },
   "criteria.registered@v1": {
@@ -806,6 +854,239 @@
     "title": "DayConditionAssigned",
     "type": "object"
   },
+  "day.planned@v1": {
+    "$defs": {
+      "PlannedBlockOut": {
+        "additionalProperties": false,
+        "properties": {
+          "intentions": {
+            "description": "Intention IDs worked in this block, in the order to do them",
+            "items": {
+              "type": "string"
+            },
+            "title": "Intentions",
+            "type": "array"
+          },
+          "title": {
+            "description": "At most five words naming what this block is about",
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "description": "Why these belong together, or why this one stands alone, in under 20 words",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "intentions",
+          "why"
+        ],
+        "title": "PlannedBlockOut",
+        "type": "object"
+      },
+      "RelationOut": {
+        "additionalProperties": false,
+        "description": "How one of today's intentions bears on another.",
+        "properties": {
+          "evidence": {
+            "default": "",
+            "description": "If the person said so themselves: their words, verbatim. Empty when you inferred it",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "kind": {
+            "description": "informs: understanding or finishing `source` makes `target` better. depends_on: `source` cannot properly start until `target` is done",
+            "enum": [
+              "informs",
+              "depends_on"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "description": "A ref from this output (n1, n2, \u2026) or an existing candidate ID",
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "description": "A ref from this output or an existing candidate ID",
+            "title": "Target",
+            "type": "string"
+          },
+          "why": {
+            "description": "The reason, in under 15 words",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "target",
+          "why"
+        ],
+        "title": "RelationOut",
+        "type": "object"
+      },
+      "ResearchOut": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "description": "read: you opened the relevant code. guess: you could not find or read it",
+            "enum": [
+              "read",
+              "guess"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "done_when": {
+            "default": [],
+            "description": "What done means: at most three conditions someone could check, each under 16 words. Do not repeat a check the intention already has",
+            "items": {
+              "type": "string"
+            },
+            "title": "Done When",
+            "type": "array"
+          },
+          "id": {
+            "description": "The intention's ID, copied from the input",
+            "title": "Id",
+            "type": "string"
+          },
+          "involves": {
+            "default": [],
+            "description": "Work this needs that the person did not say, found by reading the code: at most four items, each under 14 words, each naming the concrete thing (a file, a migration, a test, a caller)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Involves",
+            "type": "array"
+          },
+          "label": {
+            "default": "",
+            "description": "The task as a node in the day's tree: an imperative of two to five words, specific enough to tell apart from the day's other tasks",
+            "title": "Label",
+            "type": "string"
+          },
+          "leave_out": {
+            "default": false,
+            "description": "True only when this entry is not work at all: a fragment of a sentence that belongs to another intention, or an exact duplicate of one. Say which in minutes_why",
+            "title": "Leave Out",
+            "type": "boolean"
+          },
+          "looked_at": {
+            "default": [],
+            "description": "Up to five paths you actually opened, relative to the project folder",
+            "items": {
+              "type": "string"
+            },
+            "title": "Looked At",
+            "type": "array"
+          },
+          "minutes": {
+            "description": "Minutes of the person's own attention to finish it, with agents doing the typing",
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "minutes_why": {
+            "description": "Why that many, in under 25 words, naming what drives it",
+            "title": "Minutes Why",
+            "type": "string"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The project from the input this work happens in, by its name. Null if none fits",
+            "title": "Project"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only when the current title is not a usable name for the work (a sentence fragment, a transcription artefact, a whole spoken sentence): an imperative of at most eight words. Otherwise null",
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "minutes",
+          "minutes_why",
+          "confidence"
+        ],
+        "title": "ResearchOut",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "basic": {
+        "default": false,
+        "title": "Basic",
+        "type": "boolean"
+      },
+      "blocks": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/PlannedBlockOut"
+        },
+        "title": "Blocks",
+        "type": "array"
+      },
+      "intentions": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/ResearchOut"
+        },
+        "title": "Intentions",
+        "type": "array"
+      },
+      "note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Note"
+      },
+      "relations": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/RelationOut"
+        },
+        "title": "Relations",
+        "type": "array"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id"
+    ],
+    "title": "DayPlanned",
+    "type": "object"
+  },
   "decider.failed@v1": {
     "additionalProperties": false,
     "properties": {
@@ -912,7 +1193,7 @@
     "title": "ExplainBackGraded",
     "type": "object"
   },
-  "forecast.computed@v1": {
+  "forecast.computed@v2": {
     "$defs": {
       "Concession": {
         "additionalProperties": false,
@@ -953,6 +1234,23 @@
         "title": "Concessions",
         "type": "array"
       },
+      "confidence": {
+        "default": "provisional",
+        "enum": [
+          "provisional",
+          "firm"
+        ],
+        "title": "Confidence",
+        "type": "string"
+      },
+      "default_estimates": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Default Estimates",
+        "type": "array"
+      },
       "deferred": {
         "default": [],
         "items": {
@@ -981,6 +1279,14 @@
         "title": "Over Min",
         "type": "integer"
       },
+      "reasons": {
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "title": "Reasons",
+        "type": "array"
+      },
       "usable_min": {
         "title": "Usable Min",
         "type": "integer"
@@ -1002,14 +1308,79 @@
     "title": "ForecastComputed",
     "type": "object"
   },
-  "graph.proposed@v1": {
+  "graph.proposed@v2": {
     "$defs": {
+      "PlannedBlock": {
+        "additionalProperties": false,
+        "description": "One block of the planner's proposed day: its intentions, in order.",
+        "properties": {
+          "candidate_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Candidate Ids",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "candidate_ids"
+        ],
+        "title": "PlannedBlock",
+        "type": "object"
+      },
       "ProposedCandidate": {
         "additionalProperties": false,
         "properties": {
           "candidate_id": {
             "title": "Candidate Id",
             "type": "string"
+          },
+          "checks": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
+          },
+          "est_basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "stated",
+                  "yours",
+                  "default"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Est Basis"
           },
           "est_min": {
             "anyOf": [
@@ -1022,6 +1393,18 @@
             ],
             "default": null,
             "title": "Est Min"
+          },
+          "hedge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hedge"
           },
           "kind": {
             "anyOf": [
@@ -1058,6 +1441,18 @@
             "title": "Op",
             "type": "string"
           },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Quote"
+          },
           "title": {
             "anyOf": [
               {
@@ -1081,6 +1476,11 @@
       "ProposedLink": {
         "additionalProperties": false,
         "properties": {
+          "evidence": {
+            "default": "",
+            "title": "Evidence",
+            "type": "string"
+          },
           "target_id": {
             "title": "Target Id",
             "type": "string"
@@ -1095,6 +1495,136 @@
           "why"
         ],
         "title": "ProposedLink",
+        "type": "object"
+      },
+      "ProposedRelation": {
+        "additionalProperties": false,
+        "description": "Between two of today's intentions. Intellectual affinity: what they share\nor how one bears on the other, as opposed to shared files or repositories.",
+        "properties": {
+          "basis": {
+            "default": "inferred",
+            "enum": [
+              "stated",
+              "inferred"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "evidence": {
+            "default": "",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "informs",
+              "depends_on"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source_id",
+          "target_id",
+          "why"
+        ],
+        "title": "ProposedRelation",
+        "type": "object"
+      },
+      "ProposedResearch": {
+        "additionalProperties": false,
+        "description": "What reading the code found about one intention. A proposal: your own\nchecks and estimate always take precedence.",
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "checks": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "confidence": {
+            "default": "guess",
+            "enum": [
+              "read",
+              "guess"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "est_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Est Min"
+          },
+          "est_why": {
+            "default": "",
+            "title": "Est Why",
+            "type": "string"
+          },
+          "involves": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Involves",
+            "type": "array"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "looked_at": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Looked At",
+            "type": "array"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Project"
+          }
+        },
+        "required": [
+          "candidate_id"
+        ],
+        "title": "ProposedResearch",
         "type": "object"
       },
       "ProposedSuggestion": {
@@ -1164,6 +1694,11 @@
     },
     "additionalProperties": false,
     "properties": {
+      "basic": {
+        "default": false,
+        "title": "Basic",
+        "type": "boolean"
+      },
       "candidates": {
         "default": [],
         "items": {
@@ -1172,9 +1707,62 @@
         "title": "Candidates",
         "type": "array"
       },
+      "needs_review": {
+        "default": false,
+        "title": "Needs Review",
+        "type": "boolean"
+      },
+      "plan_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Plan Note"
+      },
+      "planned": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/PlannedBlock"
+        },
+        "title": "Planned",
+        "type": "array"
+      },
+      "relations": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/ProposedRelation"
+        },
+        "title": "Relations",
+        "type": "array"
+      },
       "request_id": {
         "title": "Request Id",
         "type": "string"
+      },
+      "research": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/ProposedResearch"
+        },
+        "title": "Research",
+        "type": "array"
+      },
+      "review_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Review Note"
       },
       "suggestions": {
         "default": [],
@@ -1195,6 +1783,83 @@
       "request_id"
     ],
     "title": "GraphProposed",
+    "type": "object"
+  },
+  "grouping.set@v1": {
+    "$defs": {
+      "Group": {
+        "additionalProperties": false,
+        "description": "One intention as you grouped it. Its checks define done; they are not\nseparate work and carry no time of their own.",
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "checks": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "est_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Est Min"
+          },
+          "kind": {
+            "default": "intention",
+            "enum": [
+              "intention",
+              "commitment",
+              "optional",
+              "development"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "title"
+        ],
+        "title": "Group",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "Your grouping of today's intentions: authoritative over any proposal.\nCandidates not listed are removed. Sending the proposal back unchanged is\nhow you confirm it.",
+    "properties": {
+      "groups": {
+        "items": {
+          "$ref": "#/$defs/Group"
+        },
+        "title": "Groups",
+        "type": "array"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "groups"
+    ],
+    "title": "GroupingSet",
     "type": "object"
   },
   "import.completed@v1": {
@@ -1322,7 +1987,7 @@
   },
   "intent.parsed@v1": {
     "$defs": {
-      "CandidateOp": {
+      "CandidateOpV1": {
         "additionalProperties": false,
         "properties": {
           "est_min": {
@@ -1335,8 +2000,160 @@
               }
             ],
             "default": null,
-            "description": "Minutes of the person's own attention, if stated or obvious",
             "title": "Est Min"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "intention",
+                  "commitment",
+                  "optional",
+                  "development"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/LinkOutV1"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "op": {
+            "enum": [
+              "add",
+              "update",
+              "remove"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          }
+        },
+        "required": [
+          "op",
+          "ref"
+        ],
+        "title": "CandidateOpV1",
+        "type": "object"
+      },
+      "LinkOutV1": {
+        "additionalProperties": false,
+        "properties": {
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "why"
+        ],
+        "title": "LinkOutV1",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "ops": {
+        "items": {
+          "$ref": "#/$defs/CandidateOpV1"
+        },
+        "title": "Ops",
+        "type": "array"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "ops"
+    ],
+    "title": "IntentParsedV1",
+    "type": "object"
+  },
+  "intent.parsed@v2": {
+    "$defs": {
+      "IntentionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "default": [],
+            "description": "Success checks: concrete conditions, from the transcript, that define done for this intention. They are not separate work and carry no time of their own",
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A short name for the intellectual context this intention shares with other intentions, spelled identically on each member. Leave empty when it stands alone",
+            "title": "Context"
+          },
+          "est_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Minutes of the person's attention, only if the transcript states a duration",
+            "title": "Est Min"
+          },
+          "hedge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only when kind is optional: the hedging words copied from the transcript that apply to this intention",
+            "title": "Hedge"
           },
           "kind": {
             "anyOf": [
@@ -1373,6 +2190,19 @@
             "title": "Op",
             "type": "string"
           },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The transcript words this intention comes from, verbatim",
+            "title": "Quote"
+          },
           "ref": {
             "description": "For add: a new local label like n1. For update or remove: an existing candidate ID",
             "title": "Ref",
@@ -1388,7 +2218,7 @@
               }
             ],
             "default": null,
-            "description": "Short imperative title, in the person's own words",
+            "description": "A concise imperative title, at most eight words, naming the outcome",
             "title": "Title"
           }
         },
@@ -1396,12 +2226,18 @@
           "op",
           "ref"
         ],
-        "title": "CandidateOp",
+        "title": "IntentionOut",
         "type": "object"
       },
       "LinkOut": {
         "additionalProperties": false,
         "properties": {
+          "evidence": {
+            "default": "",
+            "description": "Words copied verbatim from the transcript that refer to that earlier work. No evidence, no link",
+            "title": "Evidence",
+            "type": "string"
+          },
           "target_id": {
             "description": "ID of an unfinished item from earlier days",
             "title": "Target Id",
@@ -1419,25 +2255,99 @@
         ],
         "title": "LinkOut",
         "type": "object"
+      },
+      "RelationOut": {
+        "additionalProperties": false,
+        "description": "How one of today's intentions bears on another.",
+        "properties": {
+          "evidence": {
+            "default": "",
+            "description": "If the person said so themselves: their words, verbatim. Empty when you inferred it",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "kind": {
+            "description": "informs: understanding or finishing `source` makes `target` better. depends_on: `source` cannot properly start until `target` is done",
+            "enum": [
+              "informs",
+              "depends_on"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "description": "A ref from this output (n1, n2, \u2026) or an existing candidate ID",
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "description": "A ref from this output or an existing candidate ID",
+            "title": "Target",
+            "type": "string"
+          },
+          "why": {
+            "description": "The reason, in under 15 words",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "target",
+          "why"
+        ],
+        "title": "RelationOut",
+        "type": "object"
       }
     },
     "additionalProperties": false,
     "properties": {
-      "ops": {
+      "basic": {
+        "default": false,
+        "title": "Basic",
+        "type": "boolean"
+      },
+      "intentions": {
         "items": {
-          "$ref": "#/$defs/CandidateOp"
+          "$ref": "#/$defs/IntentionOut"
         },
-        "title": "Ops",
+        "title": "Intentions",
+        "type": "array"
+      },
+      "needs_review": {
+        "default": false,
+        "title": "Needs Review",
+        "type": "boolean"
+      },
+      "relations": {
+        "default": [],
+        "items": {
+          "$ref": "#/$defs/RelationOut"
+        },
+        "title": "Relations",
         "type": "array"
       },
       "request_id": {
         "title": "Request Id",
         "type": "string"
+      },
+      "review_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Review Note"
       }
     },
     "required": [
       "request_id",
-      "ops"
+      "intentions"
     ],
     "title": "IntentParsed",
     "type": "object"
@@ -1639,14 +2549,50 @@
     "title": "PlanDrafted",
     "type": "object"
   },
-  "plan.proposed@v1": {
+  "plan.proposed@v2": {
     "$defs": {
       "Block": {
         "additionalProperties": false,
         "properties": {
+          "agents_blocked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Agents Blocked",
+            "type": "array"
+          },
+          "agents_finished": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Agents Finished",
+            "type": "array"
+          },
           "block_id": {
             "title": "Block Id",
             "type": "string"
+          },
+          "concurrent": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Concurrent",
+            "type": "array"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
           },
           "growth": {
             "default": [],
@@ -1696,6 +2642,11 @@
           },
           "title": {
             "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
             "type": "string"
           }
         },
@@ -1761,6 +2712,22 @@
       "blocks"
     ],
     "title": "PlanProposed",
+    "type": "object"
+  },
+  "planning.requested@v1": {
+    "additionalProperties": false,
+    "description": "You asked for today's intentions to be sized from your code (again).",
+    "properties": {
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday"
+    ],
+    "title": "PlanningRequested",
     "type": "object"
   },
   "prompt_policy.evaluated@v1": {
@@ -2006,6 +2973,66 @@
       "scope"
     ],
     "title": "ReflectionSkipped",
+    "type": "object"
+  },
+  "relation.added@v1": {
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "enum": [
+          "informs",
+          "depends_on"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "source_id": {
+        "title": "Source Id",
+        "type": "string"
+      },
+      "target_id": {
+        "title": "Target Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "kind",
+      "source_id",
+      "target_id"
+    ],
+    "title": "RelationAdded",
+    "type": "object"
+  },
+  "relation.rejected@v1": {
+    "additionalProperties": false,
+    "description": "These two intentions don't bear on each other, whatever was proposed.",
+    "properties": {
+      "source_id": {
+        "title": "Source Id",
+        "type": "string"
+      },
+      "target_id": {
+        "title": "Target Id",
+        "type": "string"
+      },
+      "workday": {
+        "format": "date",
+        "title": "Workday",
+        "type": "string"
+      }
+    },
+    "required": [
+      "workday",
+      "source_id",
+      "target_id"
+    ],
+    "title": "RelationRejected",
     "type": "object"
   },
   "result.set_aside@v1": {

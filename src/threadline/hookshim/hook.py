@@ -54,6 +54,8 @@ def _spool(home, observation_id, data):
 
 
 def main(argv):
+    if os.environ.get("THREADLINE_INTERNAL"):
+        return  # Threadline's own planning runs are not your work: never recorded
     harness = argv[1] if len(argv) > 1 else "claude-code"
     try:
         payload = json.loads(sys.stdin.buffer.read() or b"{}")

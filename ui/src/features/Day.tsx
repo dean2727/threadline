@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { act, type Block } from '../api/client'
+import { PlanTree } from './PlanTree'
 import { Section, type Props } from './shared'
 
 const name = (b: Block) => (b.kind === 'dispatch' || b.kind === 'batch' ? b.title : `${b.kind[0].toUpperCase()}${b.kind.slice(1)} · ${b.title}`)
@@ -8,8 +9,6 @@ export function Day({ today, set }: Props) {
   const [capture, setCapture] = useState('')
   const active = today.active
   const next = today.blocks.find((b) => b.state === 'next')
-  const later = today.blocks.filter((b) => b.state === 'later')
-  const done = today.blocks.filter((b) => b.state === 'done')
   const start = (b: Block) => act('block.started', { block_id: b.block_id }).then(set)
 
   return (
@@ -33,40 +32,20 @@ export function Day({ today, set }: Props) {
             <button className="btn" onClick={() => act('checkpoint.opened', { block_id: active.block_id }).then(set)}>Check in on this block</button>
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">Between blocks. Take a real break.</p>
+          <div className="space-y-3">
+            <p className="text-sm text-neutral-500">Between blocks. Take a real break.</p>
+            {next && <div className="actions"><button className="btn" onClick={() => start(next)}>Start {next.title}</button>
+              <span className="muted">{next.minutes} min</span></div>}
+          </div>
         )}
       </Section>
 
-      {next && (
-        <Section title="Next">
-          <div className="card proposed flex items-center justify-between">
-            <div>
-              <div className="font-medium">{name(next)}</div>
-              <div className="text-xs text-neutral-500">{next.minutes} min · {next.lines.join(' · ')}</div>
-            </div>
-            {!active && <button className="btn" onClick={() => start(next)}>Start</button>}
-          </div>
-        </Section>
-      )}
-
-      {later.length > 0 && (
-        <Section title="Later">
-          <ul className="space-y-1 text-sm text-neutral-600">
-            {later.map((b) => (
-              <li key={b.block_id} className="flex items-center justify-between">
-                <span>{name(b)}</span>
-                {!active && <button className="text-xs underline" onClick={() => start(b)}>start this instead</button>}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {done.length > 0 && (
-        <Section title="Done">
-          <ul className="text-sm text-neutral-500">{done.map((b) => <li key={b.block_id}>{name(b)} · {b.outcome}</li>)}</ul>
-        </Section>
-      )}
+      <section className="space-y-3 wide">
+        <div className="label">The day</div>
+        <PlanTree today={today} action={(b, close) => active || (b.state !== 'next' && b.state !== 'later') ? null
+          : <button className={b.state === 'next' ? 'btn' : 'btn-quiet'} onClick={() => { close(); void start(b) }}>
+            {b.state === 'next' ? 'Start this block' : 'Start this one instead'}</button>} />
+      </section>
 
       <Section title="Capture">
         <div className="flex gap-2">
