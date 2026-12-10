@@ -224,3 +224,29 @@ def test_a_switch_you_confirm_asks_why_once_and_the_reason_reaches_the_planner(t
     w.act("reflection.answered", question_id=m.question_id, cadence="moment", scope=m.id, choice=3)
     assert w.today().moment is None
     assert w.service.review(7).switch_reasons == {"plan was wrong": 1}
+
+
+def test_agent_work_that_keeps_arriving_is_planned_once_not_every_minute(tmp_path: Path) -> None:
+    replies = {
+        TurnOutput: lambda req: reading(needs="judgment", demand="tradeoff", consequential=True, value="high"),
+        EngagementOutput: lambda req: EngagementOutput(blocks=()),
+    }
+    w = World(tmp_path, full=True, client=Claude(replies))
+    two_intentions(w)
+
+    def planned() -> int:
+        return sum(1 for name, _ in w.client.calls if name == "EngagementOutput")
+
+    # Agents in four projects each bring something that needs you, minutes apart.
+    for n in range(4):
+        turn(w, make_repo(tmp_path, f"repo{n}"), f"p{n}", session=f"s{n}", reply="Which way do you want it?")
+        for _ in range(5):
+            w.clock.advance(minutes=1)
+            w.service.tick()
+    before = planned()
+    # Nothing new arrives for a quarter of an hour: the clock alone asks for nothing more.
+    for _ in range(15):
+        w.clock.advance(minutes=1)
+        w.service.tick()
+    assert planned() - before <= 1
+    assert before <= 9  # one per change in the work, with the catch-up the interval allows

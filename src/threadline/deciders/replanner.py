@@ -458,11 +458,12 @@ def engagement_request(
     placed = {x for b in future_blocks(d) for x in b.demands}
     new = [dm.id for dm in sit.demands if dm.id not in placed]
     sig = hashlib.sha256("|".join(sorted(known)).encode()).hexdigest()[:16]
-    last = max(
-        (r for r in state.evidence.requests.values() if r.analyzer == "engagement_planner" and r.workday == d.workday),
-        key=lambda r: r.request_id,
-        default=None,
-    )
+    # The one asked most recently: requests are kept in the order they were asked.
+    # (Request IDs are derived hashes, so they say nothing about order.)
+    asked = [
+        r for r in state.evidence.requests.values() if r.analyzer == "engagement_planner" and r.workday == d.workday
+    ]
+    last = asked[-1] if asked else None
     quiet = trigger.type in QUIET
     if last is not None:
         before = json.loads(last.input_json)
